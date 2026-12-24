@@ -82,6 +82,11 @@ starting point. `bash ~/.cache/dvd-smoke/bin/chain.sh` waits for `dvd-train-b`, 
 `control`, 4000 steps, about 2.5 h). If dvd-train-c does not exist on Kaggle after dvd-train-b is COMPLETE, run that script.
 main on a few ElevenLabs/Hume clips: 14 of 14 called real, so this round is needed.
 
+**04:25 IST: `dvd-train-b` COMPLETE (both 12000 steps).** `plus` held-out EER: In-the-Wild 6.9% [6.1-7.7] (opus16 7.4,
+phone 6.7), SONAR 16.6, 2019 eval 7.4, 2021 LA 8.9, DFADD 19.7, CD-ADD 0.6; better than main everywhere, still misses 58% of
+OpenAI clips at its threshold. `only19` (2019 data only) gets 11.6 In-the-Wild, so most of the jump over the CNN comes from
+XLS-R, the rest from data. `plus` wins the main-vs-plus rule. `dvd-train-c` (modern + control) was pushed 04:18 IST.
+
 **Release bugs:** (a) FIXED: verdict uses the median window, at most 15 windows; (b) code FIXED: run `detector.calibrate` on
 NAME__select.csv and NAME__calib_modern.csv together.
 
