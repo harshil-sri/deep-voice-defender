@@ -76,7 +76,13 @@ winner's. No second round. If it is not scored by about 09:00 IST, ship the main
 prominently. SONAR motivated this round, so for the fine-tuned model it is no longer an untouched test; say so.
 In-the-Wild stays the headline.
 
-**Bugs to fix before release:** (a) `predict.py` averages raw window scores, so one bad window flips a long real recording;
+**01:50 IST:  COMPLETE, 0 errors** (train_modern 7386 real / 7397 fake, 64 systems; calib_modern 933 / 933
+x 5 conditions).  already meets the release rule (best select EER 0.20% vs main 0.26%), so it is the winner and the
+starting point.  waits for , then pushes  (jobs  and
+, 4000 steps, about 2.5 h). If dvd-train-c does not exist on Kaggle after dvd-train-b is COMPLETE, run that script.
+main on a few ElevenLabs/Hume clips: 14 of 14 called real, so this round is needed.
+
+**Release bugs (a) FIXED (median window, 15-window cap); (b) code FIXED, needs calib_modern scores:** (a) `predict.py` averages raw window scores, so one bad window flips a long real recording;
 (b) the "uncertain" band has zero width when calibrated on `select` alone: calibrate on `calib_modern` too.
 
 **OVERNIGHT HANDOFF (24 Dec, 23:15 IST).** Harshil wants the work to continue unattended all night, including after a
