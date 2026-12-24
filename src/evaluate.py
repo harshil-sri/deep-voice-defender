@@ -63,8 +63,13 @@ def predict_scores(model, mels, stats, batch_size=128):
 
 def evaluate(model_path, split, condition, mels_dir=None, protocol=None,
              asv_score_file=None, asv_protocol=None, out_root="results",
-             bootstrap=False, batch_size=128):
-    run = os.path.basename(model_path).replace(".keras", "")
+             bootstrap=False, batch_size=128, run=None):
+    if run is None:
+        # Kaggle runs are all saved as models/<run>/best.keras, so the file stem
+        # alone would make every model write to the same "best__..." outputs.
+        stem = os.path.splitext(os.path.basename(model_path))[0]
+        parent = os.path.basename(os.path.dirname(os.path.abspath(model_path)))
+        run = parent if stem in ("best", "final", "ckpt_latest") else stem
     tag = f"{run}__{split}__{condition}"
 
     if mels_dir is None:
