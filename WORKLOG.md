@@ -59,6 +59,17 @@ in `dvd-train-b` next to `only19` (2019 data only, an ablation).
 points of `main`, otherwise ship `main`. Reason: broader real speech should mean fewer false alarms on ordinary
 recordings. In-the-Wild and the other test sets do not decide; report both models either way.
 
+**OVERNIGHT HANDOFF (24 Dec, 23:15 IST).** Harshil wants the work to continue unattended all night, including after a
+5-hour usage limit resets. Any session picking this up:
+- `dvd-train-a` (main, noaug) ends about 02:00 IST; `dvd-train-b` (plus, only19) about 04:00 and may stop near step 8000
+  of 12000 on its time budget. That is fine: best.pt is saved, but say so in the write-up.
+- Status: `K="dvd-train-a dvd-train-b" bash ~/.cache/dvd-smoke/bin/peek.sh`; block until done: same K with `wait.sh`.
+- Download: `kaggle kernels output harshilsrivastav/dvd-train-a -p DIR` with KAGGLE_API_TOKEN read from
+  ~/.kaggle/access_token, never printed. It holds runs/NAME/best.pt, results/eval/NAME.json, results/scores/*.csv.
+- Then: apply the release rule below, calibrate, run predict on real files through CLI and API, build the results table
+  and figure, rewrite README, final review, commit, plain `git push`. Never commit .pt files or audio.
+- No purchases, no public model/dataset releases, no other people's Kaggle tokens. Ping his phone with final results.
+
 **Next steps, in order:**
 1. When both builds are COMPLETE, check their logs (class counts, errors 0), then push training:
    `python3 kaggle/push.py kernel dvd-train-a kaggle/train_detector.py --gpu --kernels dvd-build-train,dvd-build-bench
