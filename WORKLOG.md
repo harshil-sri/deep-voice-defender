@@ -53,6 +53,8 @@ Raw files: ~/.cache/dvd-smoke/cnn/results (copy eval JSONs into results/ before 
 Third candidate `plus` = main recipe + CVoiceFake (Common Voice real speech) + ODSS, built by `dvd-build-extra`, trained
 in `dvd-train-b` next to `only19` (2019 data only, an ablation).
 
+`dvd-build-extra` COMPLETE, 0 errors. `dvd-train-b` pushed 22:15 IST (5.5 h budget, expect ~04:00 IST).
+
 **RELEASE RULE, fixed before any XLS-R test score was seen:** ship `plus` if its best selection EER is within 0.5
 points of `main`, otherwise ship `main`. Reason: broader real speech should mean fewer false alarms on ordinary
 recordings. In-the-Wild and the other test sets do not decide; report both models either way.
