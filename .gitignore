@@ -29,3 +29,7 @@ graphify-out/
 results/kaggle_sessions/*/models/
 results/kaggle_sessions/*/repo/
 results/kaggle_sessions/**/deepvoice-defender-training.log
+
+# v3 detector weights and per-clip scores
+*.pt
+results/v3/scores/

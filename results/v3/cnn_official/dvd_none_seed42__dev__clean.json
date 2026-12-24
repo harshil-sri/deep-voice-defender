@@ -1,0 +1,55 @@
+{
+  "run": "dvd_none_seed42",
+  "split": "dev",
+  "condition": "clean",
+  "model_path": "/kaggle/input/datasets/harshilsrivastav/dvd-grid-state-h/models/dvd_none_seed42/best.keras",
+  "mels_dir": "data/processed/dev_mel_shards",
+  "protocol": "data/raw/LA/LA/ASVspoof2019_LA_cm_protocols/ASVspoof2019.LA.cm.dev.trl.txt",
+  "num_samples": 24844,
+  "timestamp": "2026-12-24T16:02:36.009695",
+  "metrics": {
+    "eer": 0.061356297093649086,
+    "eer_threshold": 8.626093767816201e-05,
+    "min_tDCF": 0.20607347456750613,
+    "tdcf_info": {
+      "asv_eer": 0.02425876010781671,
+      "asv_threshold": -3.548998,
+      "p_miss_asv": 0.02425876010781671,
+      "p_fa_asv": 0.024271844660194174,
+      "p_miss_asv_spoof": 0.23972909939002512,
+      "C1": 0.9153788108758799,
+      "C2": 0.3801354503049874,
+      "norm_factor": 0.3801354503049874,
+      "cm_threshold_opt": 7.655477384105325e-05,
+      "p_miss_cm_at_opt": 0.05847723704866562,
+      "p_fa_cm_at_opt": 0.06525834230355221
+    },
+    "per_attack": {
+      "A01": {
+        "eer": 0.057692307692307696,
+        "n_spoof": 3716
+      },
+      "A02": {
+        "eer": 0.05141287284144427,
+        "n_spoof": 3716
+      },
+      "A03": {
+        "eer": 0.054945054945054944,
+        "n_spoof": 3716
+      },
+      "A04": {
+        "eer": 0.077502691065662,
+        "n_spoof": 3716
+      },
+      "A05": {
+        "eer": 0.06916038751345532,
+        "n_spoof": 3716
+      },
+      "A06": {
+        "eer": 0.057319698600645855,
+        "n_spoof": 3716
+      }
+    }
+  },
+  "scores_csv": "/kaggle/working/results/scores/dvd_none_seed42__dev__clean.csv"
+}
