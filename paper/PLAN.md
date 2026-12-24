@@ -20,7 +20,7 @@ Workshop 2027 / IEEE SLT. Write to full-paper length; cut to SPL length if late.
   columns opus_6k/12k/24k/48k.
 - **C3 (protocol rigor):** Official metrics: EER + official min t-DCF computed
   with the provided ASV scores at the ASV's EER operating point; model selection
-  on dev (contains unknown attacks); 3 seeds; bootstrap CIs.
+  on dev (same attacks A01-A06 as train, so dev scores are optimistic; only eval has unseen attacks); 3 seeds; bootstrap CIs.
   → Numbers in every table; CI column in the ablation table.
 - **C4 (analysis):** Per-attack breakdown (known A01–A06 vs unseen A07–A19;
   TTS vs VC families).
