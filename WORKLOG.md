@@ -12,7 +12,28 @@
 
 ---
 
-## Current status — PAUSED by Harshil (2026-10-25): polish session done. Runbook written, seeding bug + MP3 delay bug fixed. Next action = eval push (docs/SUPERVISOR_RUNBOOK.md §4)
+## Current status — v3 DETECTOR IN PROGRESS (2026-12-24, un-paused by Harshil)
+
+Goal: a showcaseable detector by 2026-12-25 13:00 IST. Website and paper are out of scope for this push.
+
+**Decisions (council + review):**
+- New model = XLS-R-300M cut to 12 layers + attentive pooling (`detector/`), PyTorch, trained on Kaggle T4 x2.
+- Train: ASVspoof 2019 LA train + balanced ASVspoof 5 train subset. Same augmentation for both classes.
+- Selection + threshold: ASVspoof 5 dev (unseen attacks) under 5 fixed conditions. NEVER a test set.
+- Held out: In-the-Wild, SONAR, ASVspoof 2019 eval, ASVspoof 2021 LA, DFADD, CD-ADD.
+- The CNN grid stays as the baseline and is scored on the same clips.
+- Account: harshilsrivastav only. The other tokens in ~/.kaggle belong to other people; do not use them.
+
+**Problems found in the October work:**
+- `evaluate.py` named outputs after `best.keras`, so all 15 models overwrote one file. FIXED.
+- opus/noise/resample modes never see clean audio, `full` sees 50%: that ablation is confounded.
+- 2019 dev has the same attacks (A01-A06) as train; paper/PLAN.md C3 is wrong to call them unknown.
+- Zero-padding leaks clip duration and silence. v3 trims edges and repeat-pads.
+
+**Kaggle jobs:** `dvd-build-train`, `dvd-build-bench` (CPU, v2 pushed 19:25 IST) -> `dvd-train-a` (GPU) and
+`dvd-score-cnn` (GPU). Push with `python3 kaggle/push.py kernel ...`; logs: `kaggle kernels logs <ref> -f`.
+
+## Previous status — PAUSED by Harshil (2026-10-25): polish session done. Runbook written, seeding bug + MP3 delay bug fixed. Next action = eval push (docs/SUPERVISOR_RUNBOOK.md §4)
 
 ### Polish session (2026-10-25, ~12:15–13:00 UTC, Harshil-directed: "stop the runs, use the big-model time to tidy up and write handoff docs")
 - **Pipeline paused**: monitor automation DELETED (verbatim prompt preserved in
