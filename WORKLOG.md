@@ -30,6 +30,12 @@ Goal: a showcaseable detector by 2026-12-25 13:00 IST. Website and paper are out
 - 2019 dev has the same attacks (A01-A06) as train; paper/PLAN.md C3 is wrong to call them unknown.
 - Zero-padding leaks clip duration and silence. v3 trims edges and repeat-pads.
 
+**20:36 IST:** builds COMPLETE, 0 read errors. Pushed `dvd-train-a` (main + noaug, T4 x2) and `dvd-score-cnn`, so
+steps 1 and 2 below are DONE; continue from step 3.
+Caveat to report: real speech in SONAR and CD-ADD is LibriTTS (LibriVox audiobooks) and ASVspoof 5 real speech is
+also LibriVox; ASVspoof 2019/2021 and DFADD real speech is VCTK, as in 2019 train. Only In-the-Wild has real speech
+from a source unrelated to training, so it is the headline number.
+
 **Next steps, in order:**
 1. When both builds are COMPLETE, check their logs (class counts, errors 0), then push training:
    `python3 kaggle/push.py kernel dvd-train-a kaggle/train_detector.py --gpu --kernels dvd-build-train,dvd-build-bench
