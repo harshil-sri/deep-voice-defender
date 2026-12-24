@@ -2,6 +2,8 @@
 
   PART=train   ASVspoof 2019 LA train + a balanced ASVspoof 5 train subset
   PART=extra   more training data: CVoiceFake (Common Voice, 5 languages) and ODSS
+  PART=modern  MLAAD-tiny for training, plus a small set of commercial TTS systems and
+               YouTube speech for calibration (disjoint systems, speakers and sources)
   PART=bench   selection set (ASVspoof 5 dev, unseen attacks) and every test set,
                each under the fixed conditions in detector.audio.CONDITIONS
 
@@ -207,6 +209,59 @@ def hf_bench(name, n=None, max_files=None):
             os.remove(path)
 
 
+# --------------------------------------------------------------- modern TTS
+# Systems that also appear in SONAR, DFADD, CD-ADD or the calibration set, so that
+# those scores stay "never heard this system".
+HELD_OUT = {"MatchaTTS", "WhisperSpeech", "OpenVoiceV2", "vixTTS", "kokoro"}
+
+
+def snapshot(repo):
+    """Download a dataset repo once; retry because anonymous access is rate limited."""
+    from huggingface_hub import snapshot_download
+
+    d, patterns = f"{TMP}/{repo.split('/')[-1]}", os.environ.get("DVD_PATTERNS")
+    for attempt in range(10):
+        try:
+            return snapshot_download(repo, repo_type="dataset", local_dir=d, max_workers=8,
+                                     allow_patterns=patterns.split(",") if patterns else ["*.wav", "*.flac"])
+        except Exception as e:
+            log(repo, "attempt", attempt, repr(e)[:200])
+            time.sleep(60)
+    raise RuntimeError(f"could not download {repo}")
+
+
+def pick(items, n):
+    items = sorted(items, key=lambda x: x[1]["utt"])
+    for i in np.random.default_rng(0).permutation(len(items))[:n]:
+        with open(items[i][0], "rb") as f:
+            yield f.read(), items[i][1]
+
+
+def mlaad(n=None):
+    d, items = snapshot("mueller91/MLAAD-tiny"), []
+    for p in glob.glob(f"{glob.escape(d)}/original/*/*.wav"):
+        utt = os.path.basename(p)[:-4]
+        items.append((p, {"utt": utt, "label": 1, "attack": "bonafide", "speaker": re.sub(r"_\d+.*$", "", utt)}))
+    for p in glob.glob(f"{glob.escape(d)}/fake/*/*/*.wav"):
+        lang, system, name = p.split(os.sep)[-3:]
+        if system not in HELD_OUT:
+            items.append((p, {"utt": f"{lang}/{system}/{name[:-4]}", "label": 0, "attack": system, "speaker": ""}))
+    log("mlaad systems", len({m["attack"] for _, m in items}) - 1, "files", len(items))
+    for raw, m in pick(items, n):
+        yield raw, {**m, "corpus": "mlaad_tiny"}
+
+
+def commercial(n=None):
+    names = {"el": "ElevenLabs", "po": "Amazon Polly", "hg": "Kokoro", "hu": "Hume", "lv": "Luvvoice", "sp": "Speechify"}
+    d, items = snapshot("garystafford/deepfake-audio-detection"), []
+    for p in glob.glob(f"{glob.escape(d)}/real/*.flac") + glob.glob(f"{glob.escape(d)}/fake/*.flac"):
+        utt, real = os.path.basename(p)[:-5], os.path.basename(os.path.dirname(p)) == "real"
+        items.append((p, {"utt": utt, "label": int(real), "attack": "bonafide" if real else names[utt[:2]],
+                          "speaker": utt[:7]}))
+    for raw, m in pick(items, n):
+        yield raw, {**m, "corpus": "commercial_tts"}
+
+
 def with_conditions(it, conditions):
     for raw, meta in it:
         yield raw, meta, conditions
@@ -225,6 +280,9 @@ def build(part, s=None):
     elif part == "extra":  # both classes in each corpus, so corpus identity cannot reveal the label
         run("train_cvoice", hf_bench("CVoiceFake_small", s or 40000), job_train)
         run("train_odss", hf_bench("ODSS", s), job_train)
+    elif part == "modern":
+        run("train_modern", mlaad(s), job_train)
+        run("calib_modern", with_conditions(commercial(s), CONDITIONS), job_test)
     elif part == "bench":
         run("select", with_conditions(asv5_stream("dev", ["flac_D_aa.tar", "flac_D_ab.tar"], s or 2000,
                                                   (s and s // 8) or 400), CONDITIONS), job_test)

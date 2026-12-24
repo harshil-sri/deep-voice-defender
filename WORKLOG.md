@@ -59,6 +59,26 @@ in `dvd-train-b` next to `only19` (2019 data only, an ablation).
 points of `main`, otherwise ship `main`. Reason: broader real speech should mean fewer false alarms on ordinary
 recordings. In-the-Wild and the other test sets do not decide; report both models either way.
 
+**25 Dec 01:50 IST: `dvd-train-a` COMPLETE, first held-out scores (main vs old CNN `full`):** In-the-Wild clean EER 11.2%
+[10.1-12.1] vs 50.0; phone 8.5; opus16 11.6. But main calls all 600 OpenAI-TTS clips in SONAR "real" (SONAR 43%), and
+misses StyleTTS2, half of Matcha/PFlow, and 2019 A10/A11. `noaug` beats main on SONAR, DFADD, CD-ADD and 2019 eval, so
+augmentation helped In-the-Wild and noisy audio, NOT everything. Report that.
+
+**ONE extra round, "modern" (council/advisor-backed).** `dvd-build-modern` builds `train_modern` (MLAAD-tiny, CC BY-NC,
+~59 recent TTS systems + M-AILABS real speech) and `calib_modern` (ElevenLabs, Polly, Hume, Kokoro, Luvvoice, Speechify vs
+YouTube speech; never trained on). Systems that also occur in SONAR/DFADD/CD-ADD/calib are excluded from training.
+Then fine-tune from the main/plus winner with all corpora in the mix (`--init`), next to a control that gets the same extra
+steps without `train_modern`.
+
+**RULE FOR THIS ROUND, fixed before training it:** the main-vs-plus rule below is unchanged. The fine-tuned model replaces
+that winner only if its `calib_modern` EER (mean of 5 conditions) is lower AND its `select` EER is within 0.5 points of the
+winner's. No second round. If it is not scored by about 09:00 IST, ship the main/plus winner and state the OpenAI miss
+prominently. SONAR motivated this round, so for the fine-tuned model it is no longer an untouched test; say so.
+In-the-Wild stays the headline.
+
+**Bugs to fix before release:** (a) `predict.py` averages raw window scores, so one bad window flips a long real recording;
+(b) the "uncertain" band has zero width when calibrated on `select` alone: calibrate on `calib_modern` too.
+
 **OVERNIGHT HANDOFF (24 Dec, 23:15 IST).** Harshil wants the work to continue unattended all night, including after a
 5-hour usage limit resets. Any session picking this up:
 - `dvd-train-a` (main, noaug) ends about 02:00 IST; `dvd-train-b` (plus, only19) about 04:00 and may stop near step 8000

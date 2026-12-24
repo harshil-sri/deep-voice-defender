@@ -42,13 +42,18 @@ def write_scores(path, store, scores):
             w.writerow([r["utt"], r["corpus"], r["condition"], r["attack"], r["label"], f"{s:.5f}"])
 
 
-def evaluate(score_fn, bench, out, name):
-    """score_fn(store) -> scores (higher = real). Shared by every model family."""
+def evaluate(score_fn, bench, out, name, extra=()):
+    """score_fn(store) -> scores (higher = real). Shared by every model family.
+    `extra` stores are scored and written out, but kept apart from the test results."""
     select = Store(bench, "select")
     s = score_fn(select)
     threshold = eer(s[select.labels == 1], s[select.labels == 0])[1]
     write_scores(f"{out}/scores/{name}__select.csv", select, s)
     result = {"name": name, "threshold": threshold, "select": summarise(select, s, threshold, ci=False), "test": {}}
+    for st in extra:
+        s = score_fn(st)
+        write_scores(f"{out}/scores/{name}__{st.name}.csv", st, s)
+        result.setdefault("extra", {}).update(summarise(st, s, threshold))
     for t in TESTS:
         store = Store(bench, t)
         s = score_fn(store)
@@ -74,7 +79,9 @@ if __name__ == "__main__":
     p.add_argument("--bench", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--name", required=True)
+    p.add_argument("--extra", default="", help="more stores to score (path/name, comma separated)")
     a = p.parse_args()
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model, _ = load(a.ckpt, dev)
-    evaluate(lambda st: score_store(model, st, dev, batch=96), a.bench, a.out, a.name)
+    evaluate(lambda st: score_store(model, st, dev, batch=96), a.bench, a.out, a.name,
+             [Store(*q.rsplit("/", 1)) for q in a.extra.split(",") if q])

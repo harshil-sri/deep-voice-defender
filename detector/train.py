@@ -16,7 +16,7 @@ from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
 
 from detector.audio import SR, augment, fit_length
 from detector.metrics import eer
-from detector.model import Detector, save
+from detector.model import Detector, load, save
 from detector.store import Store
 
 
@@ -88,6 +88,9 @@ def main():
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--hours", type=float, default=7.0)
+    p.add_argument("--init", help="checkpoint to continue from instead of plain XLS-R")
+    p.add_argument("--extra_select", default="", help="more selection stores (path/name, comma separated); "
+                   "the best step minimises the mean EER over all of them")
     p.add_argument("--tiny", action="store_true", help="random tiny encoder, for smoke tests")
     a = p.parse_args()
 
@@ -102,12 +105,15 @@ def main():
               for c in a.corpora.split(",")]
     data = TrainSet(stores, a.seconds, not a.no_aug, a.seed)
     select = Store(a.bench, "select")
+    extra = [Store(*q.rsplit("/", 1)) for q in a.extra_select.split(",") if q]
     sampler = WeightedRandomSampler(torch.as_tensor(data.weights), a.steps * a.batch, replacement=True,
                                     generator=torch.Generator().manual_seed(a.seed))
     loader = DataLoader(data, a.batch, sampler=sampler, num_workers=a.workers, drop_last=True, pin_memory=cuda,
                         persistent_workers=a.workers > 0)
 
-    if a.tiny:
+    if a.init:
+        model, _ = load(a.init, device)
+    elif a.tiny:
         from transformers import Wav2Vec2Config
         cfg = Wav2Vec2Config(conv_dim=(16,) * 7, hidden_size=32, num_hidden_layers=2, num_attention_heads=2, intermediate_size=64,
                              do_stable_layer_norm=True, feat_extract_norm="layer", layerdrop=0.0,
@@ -152,7 +158,10 @@ def main():
         if step % a.eval_every == 0 or step == a.steps or out_of_time:
             scores = score_store(model, select, device)
             mean, per = selection_metric(scores, select)
-            history.append({"step": step, "loss": float(np.mean(run_loss[-a.eval_every:])), "select_eer": mean, **per})
+            more = {st.name: selection_metric(score_store(model, st, device), st)[0] for st in extra}
+            history.append({"step": step, "loss": float(np.mean(run_loss[-a.eval_every:])), "select_eer": mean, **per,
+                            **more})
+            mean = float(np.mean([mean, *more.values()]))
             flag = ""
             if mean < best or len(history) == 1:
                 best, flag = mean, " *best"
@@ -161,7 +170,7 @@ def main():
             with open(f"{a.out}/history.json", "w") as f:
                 json.dump({"args": vars(a), "best": best, "history": history}, f, indent=1)
             print(f"== step {step} select EER {mean * 100:.2f}% "
-                  + " ".join(f"{k}={v * 100:.2f}" for k, v in per.items()) + flag, flush=True)
+                  + " ".join(f"{k}={v * 100:.2f}" for k, v in {**per, **more}.items()) + flag, flush=True)
             model.train()
             if out_of_time:
                 print("time budget reached", flush=True)

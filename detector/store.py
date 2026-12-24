@@ -38,6 +38,7 @@ def to_i16(x):
 
 class Store:
     def __init__(self, root, name):
+        self.name = name
         self.path = os.path.join(root, name + ".i16")
         with open(os.path.join(root, name + ".csv")) as f:
             self.rows = list(csv.DictReader(f))

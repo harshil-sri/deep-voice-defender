@@ -16,14 +16,16 @@ COMMON = "__COMMON__"
 CODE = os.path.dirname(os.path.dirname(glob.glob("/kaggle/input/**/detector/train.py", recursive=True)[0]))
 DATA = ",".join(sorted({os.path.dirname(p) for p in glob.glob("/kaggle/input/**/train_*.i16", recursive=True)}))
 BENCH = os.path.dirname(glob.glob("/kaggle/input/**/test_inthewild.i16", recursive=True)[0])
+CALIB = ",".join(p[:-4] for p in glob.glob("/kaggle/input/**/calib_*.i16", recursive=True))
 OUT = "/kaggle/working"
 print(subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout, CODE, DATA, BENCH, flush=True)
 
 
 def start(name, extra, gpu):
     cmd = (f"{sys.executable} -m detector.train --data {DATA} --bench {BENCH} --out {OUT}/runs/{name} {COMMON} {extra}"
+           f" --extra_select '{CALIB}'"
            f" && {sys.executable} -m detector.score --ckpt {OUT}/runs/{name}/best.pt --bench {BENCH}"
-           f" --out {OUT}/results --name {name}")
+           f" --out {OUT}/results --name {name} --extra '{CALIB}'")
     env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu), "PYTHONPATH": CODE, "OMP_NUM_THREADS": "1",
            "TOKENIZERS_PARALLELISM": "false", "HF_HUB_DISABLE_PROGRESS_BARS": "1"}
     p = subprocess.Popen(["bash", "-o", "pipefail", "-c", cmd], cwd=OUT, env=env, text=True,
