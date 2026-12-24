@@ -30,6 +30,17 @@ Goal: a showcaseable detector by 2026-12-25 13:00 IST. Website and paper are out
 - 2019 dev has the same attacks (A01-A06) as train; paper/PLAN.md C3 is wrong to call them unknown.
 - Zero-padding leaks clip duration and silence. v3 trims edges and repeat-pads.
 
+**Next steps, in order:**
+1. When both builds are COMPLETE, check their logs (class counts, errors 0), then push training:
+   `python3 kaggle/push.py kernel dvd-train-a kaggle/train_detector.py --gpu --kernels dvd-build-train,dvd-build-bench
+   --set "JOBS=main:;noaug:--no_aug" --set "COMMON=--steps 12000 --eval_every 1500 --hours 5"`
+2. Push the CNN baseline: `python3 kaggle/push.py kernel dvd-score-cnn kaggle/score_cnn.py --gpu
+   --kernels dvd-build-bench,deepvoice-defender-prep --datasets harshilsrivastav/dvd-grid-state-h,harshilsrivastav/dvd-v1-model`
+3. Look at step-20/100 speed and the first selection EER. Then score, calibrate (`detector.calibrate`), package
+   (`detector.predict`, `detector.api`; tests in `tests/`), rewrite README from measured numbers only, review, push.
+Python envs in WSL: `~/.venvs/dvd-torch` (CPU torch, tests), `~/.venvs/dvd-tools` (Kaggle CLI, data build).
+Colab checked 2026-12-24: the signed-in Google account has 0 compute units, so Kaggle only.
+
 **Kaggle jobs:** `dvd-build-train`, `dvd-build-bench` (CPU, v2 pushed 19:25 IST) -> `dvd-train-a` (GPU) and
 `dvd-score-cnn` (GPU). Push with `python3 kaggle/push.py kernel ...`; logs: `kaggle kernels logs <ref> -f`.
 
