@@ -36,6 +36,12 @@ Caveat to report: real speech in SONAR and CD-ADD is LibriTTS (LibriVox audioboo
 also LibriVox; ASVspoof 2019/2021 and DFADD real speech is VCTK, as in 2019 train. Only In-the-Wild has real speech
 from a source unrelated to training, so it is the headline number.
 
+**21:45 IST, partial numbers (training still running):**
+- Selection EER at step 1500: main 0.79%, noaug 4.51% (noise15 12.3% vs 1.7%). Selection only, not a test result.
+- Grid CNNs reproduce their dev EERs and get 6-8% on official 2019 eval, but 32-38% on the same corpus with edge
+  silence trimmed, and about 50% on In-the-Wild. Hypothesis: they rely on silence. Being checked with
+  `scripts/silence_test.py` (same clips, native vs trimmed). Do NOT publish the claim before that result is in.
+
 **Next steps, in order:**
 1. When both builds are COMPLETE, check their logs (class counts, errors 0), then push training:
    `python3 kaggle/push.py kernel dvd-train-a kaggle/train_detector.py --gpu --kernels dvd-build-train,dvd-build-bench
