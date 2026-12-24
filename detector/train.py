@@ -106,7 +106,7 @@ def main():
 
     if a.tiny:
         from transformers import Wav2Vec2Config
-        cfg = Wav2Vec2Config(hidden_size=32, num_hidden_layers=2, num_attention_heads=2, intermediate_size=64,
+        cfg = Wav2Vec2Config(conv_dim=(16,) * 7, hidden_size=32, num_hidden_layers=2, num_attention_heads=2, intermediate_size=64,
                              do_stable_layer_norm=True, feat_extract_norm="layer", layerdrop=0.0,
                              apply_spec_augment=False).to_dict()
         model = Detector(2, config=cfg, pretrained=False)

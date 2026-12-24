@@ -118,7 +118,7 @@ def asv5_protocol(split):
                 continue
             for line in io.TextIOWrapper(t.extractfile(m), "utf8", errors="ignore"):
                 c = line.split()
-                utt = next((v for v in c if re.fullmatch(r"[TDE]_\d+", v)), None)
+                utt = next((v for v in c if re.fullmatch(r"[TDE]_\d{10}", v)), None)
                 key = next((v for v in c if v in ("bonafide", "spoof")), None)
                 if "spoof" in c:
                     key = "spoof"
@@ -126,6 +126,8 @@ def asv5_protocol(split):
                     attack = next((v for v in c if re.fullmatch(r"A\d\d", v)), "bonafide")
                     rows[utt] = {"utt": utt, "label": int(key == "bonafide"), "attack": attack,
                                  "speaker": c[0], "corpus": f"asvspoof5_{split}"}
+    if len(rows) < 100_000:  # official: 182,357 train / 140,950 dev
+        raise RuntimeError(f"asvspoof5 {split} protocol parsed only {len(rows)} rows")
     log(f"asvspoof5 {split} protocol", len(rows), Counter(r["attack"] for r in rows.values()).most_common(12))
     return rows
 
