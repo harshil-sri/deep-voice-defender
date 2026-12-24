@@ -72,7 +72,7 @@ def selection_metric(scores, store):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--data", required=True)
+    p.add_argument("--data", required=True, help="store folder(s), comma separated")
     p.add_argument("--bench", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--corpora", default="asv19,asv5")
@@ -97,7 +97,10 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     cuda = device.type == "cuda"
 
-    data = TrainSet([Store(a.data, f"train_{c}") for c in a.corpora.split(",")], a.seconds, not a.no_aug, a.seed)
+    roots = a.data.split(",")
+    stores = [Store(next(r for r in roots if os.path.exists(f"{r}/train_{c}.csv")), f"train_{c}")
+              for c in a.corpora.split(",")]
+    data = TrainSet(stores, a.seconds, not a.no_aug, a.seed)
     select = Store(a.bench, "select")
     sampler = WeightedRandomSampler(torch.as_tensor(data.weights), a.steps * a.batch, replacement=True,
                                     generator=torch.Generator().manual_seed(a.seed))

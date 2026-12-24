@@ -1,6 +1,7 @@
 """Kaggle CPU kernel: build the training store or the shared benchmark store.
 
   PART=train   ASVspoof 2019 LA train + a balanced ASVspoof 5 train subset
+  PART=extra   more training data: CVoiceFake (Common Voice, 5 languages) and ODSS
   PART=bench   selection set (ASVspoof 5 dev, unseen attacks) and every test set,
                each under the fixed conditions in detector.audio.CONDITIONS
 
@@ -221,6 +222,9 @@ def build(part, s=None):
         run("train_asv19", asv19("train", s), job_train)
         run("train_asv5", asv5_stream("train", ["flac_T_aa.tar", "flac_T_ab.tar", "flac_T_ac.tar"],
                                       s or 18000, (s and s // 8) or 4500), job_train)
+    elif part == "extra":  # both classes in each corpus, so corpus identity cannot reveal the label
+        run("train_cvoice", hf_bench("CVoiceFake_small", s or 40000), job_train)
+        run("train_odss", hf_bench("ODSS", s), job_train)
     elif part == "bench":
         run("select", with_conditions(asv5_stream("dev", ["flac_D_aa.tar", "flac_D_ab.tar"], s or 2000,
                                                   (s and s // 8) or 400), CONDITIONS), job_test)

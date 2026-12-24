@@ -47,6 +47,16 @@ from a source unrelated to training, so it is the headline number.
   Safe wording: "rely heavily on edge silence". Trimming is also a distribution shift for them, so do not claim
   silence is the only thing they learned.
 
+**22:00 IST:** `dvd-score-cnn` COMPLETE (16/16). Mean over 3 seeds, official 2019 eval EER / In-the-Wild EER:
+full 7.7 / 50.0, none 11.9 / 54.0, opus 12.8 / 51.1, resample 17.1 / 65.7, noise 22.1 / 48.7; v1 In-the-Wild 61.5.
+Raw files: ~/.cache/dvd-smoke/cnn/results (copy eval JSONs into results/ before release).
+Third candidate `plus` = main recipe + CVoiceFake (Common Voice real speech) + ODSS, built by `dvd-build-extra`, trained
+in `dvd-train-b` next to `only19` (2019 data only, an ablation).
+
+**RELEASE RULE, fixed before any XLS-R test score was seen:** ship `plus` if its best selection EER is within 0.5
+points of `main`, otherwise ship `main`. Reason: broader real speech should mean fewer false alarms on ordinary
+recordings. In-the-Wild and the other test sets do not decide; report both models either way.
+
 **Next steps, in order:**
 1. When both builds are COMPLETE, check their logs (class counts, errors 0), then push training:
    `python3 kaggle/push.py kernel dvd-train-a kaggle/train_detector.py --gpu --kernels dvd-build-train,dvd-build-bench

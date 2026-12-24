@@ -14,7 +14,7 @@ subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "soundfile"]
 JOBS = [j.split(":", 1) for j in "__JOBS__".split(";")]
 COMMON = "__COMMON__"
 CODE = os.path.dirname(os.path.dirname(glob.glob("/kaggle/input/**/detector/train.py", recursive=True)[0]))
-DATA = os.path.dirname(glob.glob("/kaggle/input/**/train_asv19.i16", recursive=True)[0])
+DATA = ",".join(sorted({os.path.dirname(p) for p in glob.glob("/kaggle/input/**/train_*.i16", recursive=True)}))
 BENCH = os.path.dirname(glob.glob("/kaggle/input/**/test_inthewild.i16", recursive=True)[0])
 OUT = "/kaggle/working"
 print(subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout, CODE, DATA, BENCH, flush=True)
