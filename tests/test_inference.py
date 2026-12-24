@@ -40,6 +40,8 @@ def test_windows_cover_the_whole_clip():
     x = np.arange(11 * SR, dtype=np.float32)
     b, starts = windows(x)
     assert starts[0] == 0 and b[-1][-1] >= len(x) - SR // 2 - 1 and b.shape[1] == 4 * SR
+    b, starts = windows(np.arange(100 * SR, dtype=np.float32))
+    assert len(b) == 15 and starts[0] == 0 and b[-1][-1] == 100 * SR - 1
 
 
 @pytest.fixture(scope="module")
@@ -55,6 +57,23 @@ def client(tmp_path_factory):
     with TestClient(api.app) as c:
         yield c
     mp.undo()
+
+
+def test_one_odd_window_does_not_flip_a_long_recording(client, monkeypatch):
+    predictor = api.state["predictor"]
+    cases = {(-9.0, *[3.0] * 9): "real", (9.0, *[-3.0] * 9): "fake", (-3.0, 3.0): "uncertain"}
+    for scores, want in cases.items():
+        monkeypatch.setattr(predictor, "score_windows", lambda batch, s=scores: np.array(s))
+        assert predictor(clip(8))["verdict"] == want
+
+
+def test_calibration_balances_files(tmp_path):
+    from detector.calibrate import read_balanced
+    for name, n in (("a", 50), ("b", 10)):
+        rows = "\n".join(f"{label},{i}" for label in (0, 1) for i in range(n))
+        (tmp_path / name).write_text("label,score\n" + rows + "\n")
+    s, y = read_balanced([tmp_path / "a", tmp_path / "b"])
+    assert len(s) == 40 and y.sum() == 20
 
 
 @pytest.mark.parametrize("args", [dict(), dict(sr=44100), dict(sr=48000, fmt="OGG", subtype="OPUS"),

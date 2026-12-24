@@ -16,9 +16,10 @@ import numpy as np
 import soundfile as sf
 
 from detector.audio import SR, fit_length, to_mono16k, trim_edges
-from detector.calibrate import probability_fake, verdict
+from detector.calibrate import probability_fake, verdict_from_probability
 
 WINDOW, HOP = 4 * SR, 2 * SR
+MAX_WINDOWS = 15  # longer recordings are sampled evenly, which keeps CPU time bounded
 MAX_SECONDS = 120
 MIN_SECONDS = 1.0
 
@@ -54,6 +55,8 @@ def windows(x):
     starts = list(range(0, len(x) - WINDOW + 1, HOP))
     if starts[-1] + WINDOW < len(x) - SR // 2:
         starts.append(len(x) - WINDOW)
+    if len(starts) > MAX_WINDOWS:
+        starts = np.linspace(0, len(x) - WINDOW, MAX_WINDOWS).astype(int).tolist()
     return np.stack([x[s:s + WINDOW] for s in starts]), [s / SR for s in starts]
 
 
@@ -89,15 +92,16 @@ class Predictor:
             raise AudioError("The recording is silent.")
         batch, starts = windows(x)
         scores = self.score_windows(np.ascontiguousarray(batch, dtype=np.float32))
-        score = float(scores.mean())
+        probs = [probability_fake(v, self.cal) for v in scores]
+        # The median, so one odd window cannot flip a long recording. Two windows that
+        # disagree land near 0.5, which is "uncertain".
+        p = float(np.median(probs))
         return {
-            "verdict": verdict(score, self.cal),
-            "probability_fake": round(probability_fake(score, self.cal), 4),
-            "score": round(score, 4),
+            "verdict": verdict_from_probability(p, self.cal),
+            "probability_fake": round(p, 4),
             "seconds": round(seconds, 2),
             "analysed_seconds": round(len(x) / SR, 2),
-            "windows": [{"start": round(s, 2), "probability_fake": round(probability_fake(v, self.cal), 4)}
-                        for s, v in zip(starts, scores)],
+            "windows": [{"start": round(s, 2), "probability_fake": round(v, 4)} for s, v in zip(starts, probs)],
         }
 
 
