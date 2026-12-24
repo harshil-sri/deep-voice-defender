@@ -1,6 +1,7 @@
 """Kaggle T4 x2 kernel: one training job per GPU, then score each on the benchmark.
 
-__JOBS__ is "name:extra args;name:extra args" (at most one per GPU).
+The JOBS slot is "name:extra args;name:extra args" (at most one per GPU). ALSO_SCORE is an
+optional space-separated list of earlier runs whose best.pt is scored first, on the last GPU.
 """
 
 import glob
@@ -13,6 +14,7 @@ import threading
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "soundfile"], check=True)
 JOBS = [j.split(":", 1) for j in "__JOBS__".split(";")]
 COMMON = "__COMMON__"
+ALSO = [] if "__ALSO" in "__ALSO_SCORE__" else "__ALSO_SCORE__".split()
 CODE = os.path.dirname(os.path.dirname(glob.glob("/kaggle/input/**/detector/train.py", recursive=True)[0]))
 DATA = ",".join(sorted({os.path.dirname(p) for p in glob.glob("/kaggle/input/**/train_*.i16", recursive=True)}))
 BENCH = os.path.dirname(glob.glob("/kaggle/input/**/test_inthewild.i16", recursive=True)[0])
@@ -26,6 +28,11 @@ def start(name, extra, gpu):
            f" --extra_select '{CALIB}'"
            f" && {sys.executable} -m detector.score --ckpt {OUT}/runs/{name}/best.pt --bench {BENCH}"
            f" --out {OUT}/results --name {name} --extra '{CALIB}'")
+    if gpu == len(JOBS) - 1:
+        for run in reversed(ALSO):
+            ckpt = glob.glob(f"/kaggle/input/**/runs/{run}/best.pt", recursive=True)[0]
+            cmd = (f"{sys.executable} -m detector.score --ckpt {ckpt} --bench {BENCH} --out {OUT}/results"
+                   f" --name {run} --extra '{CALIB}' && {cmd}")
     env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu), "PYTHONPATH": CODE, "OMP_NUM_THREADS": "1",
            "TOKENIZERS_PARALLELISM": "false", "HF_HUB_DISABLE_PROGRESS_BARS": "1"}
     p = subprocess.Popen(["bash", "-o", "pipefail", "-c", cmd], cwd=OUT, env=env, text=True,
