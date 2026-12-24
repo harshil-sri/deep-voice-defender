@@ -40,7 +40,12 @@ from a source unrelated to training, so it is the headline number.
 - Selection EER at step 1500: main 0.79%, noaug 4.51% (noise15 12.3% vs 1.7%). Selection only, not a test result.
 - Grid CNNs reproduce their dev EERs and get 6-8% on official 2019 eval, but 32-38% on the same corpus with edge
   silence trimmed, and about 50% on In-the-Wild. Hypothesis: they rely on silence. Being checked with
-  `scripts/silence_test.py` (same clips, native vs trimmed). Do NOT publish the claim before that result is in.
+  `scripts/silence_test.py` (same clips, native vs trimmed). RESULT (results/silence_test.json, 700 real +
+  700 fake per set): 2019 eval EER native 6.6-12.7% -> trimmed 34-49% (repeat-pad 32-34%). Silence LENGTH ALONE, no
+  model, gives 17.6% EER on 2019 eval (median edge silence: real 1.03 s, fake 0.18 s). In-the-Wild is about chance
+  (48-65%) with NATIVE input too, so trimming in the shared benchmark is not what makes the CNNs fail there.
+  Safe wording: "rely heavily on edge silence". Trimming is also a distribution shift for them, so do not claim
+  silence is the only thing they learned.
 
 **Next steps, in order:**
 1. When both builds are COMPLETE, check their logs (class counts, errors 0), then push training:
