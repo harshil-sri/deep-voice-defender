@@ -21,7 +21,7 @@ None of these test sets was used in training. The score is the equal error rate 
 | DFADD | Diffusion and flow-matching voices | 22.3% | **12.3%** |
 | CD-ADD | Voice cloning systems | 47.5% | **0.1%** |
 
-In-the-Wild is the number to trust most (3.4%, 95% interval 2.9 to 3.9). For every other set, the real speech comes from the same source collections as some of the training data, so speakers, and possibly recordings, may overlap. The old CNN column is the variant that scored best on the ASVspoof 2019 benchmark, averaged over three training runs. Another variant did slightly better on some rows, but none got below 42% on In-the-Wild or SONAR.
+In-the-Wild is the number to trust most: 3.4% on a random sample of 5,997 clips from 54 speakers. The 95% interval is 2.9 to 3.9 when resampling clips, and 2.4 to 4.7 when resampling whole speakers, which is the more honest one. For every other set, the real speech comes from the same source collections as some of the training data, so speakers, and possibly recordings, may overlap. The old CNN column is the variant that scored best on the ASVspoof 2019 benchmark, averaged over three training runs. Another variant did slightly better on some rows, but none got below 42% on In-the-Wild or SONAR.
 
 This is how the three answers split on the clean In-the-Wild clips, using one 4-second segment per clip. The tool itself takes the median over the whole recording, so its rates may differ.
 
@@ -68,7 +68,7 @@ What each step added, as In-the-Wild / SONAR error:
 | `plus` + 4,000 more steps, no new data (`control`) | 5.7% | 11.3% |
 | **`plus` + MLAAD-tiny (`modern`, released)** | **3.4%** | **1.7%** |
 
-Training on rough audio helped on In-the-Wild and on noisy clips. It did not help everywhere: `noaug` was better than `main` on clean SONAR, DFADD, CD-ADD and ASVspoof 2019.
+Training on rough audio clearly helped on noisy In-the-Wild clips. On clean In-the-Wild clips the gain could be chance when whole speakers are resampled ([`speaker_bootstrap.json`](results/v3/speaker_bootstrap.json)). It did not help everywhere: `noaug` was better than `main` on clean SONAR, DFADD, CD-ADD and ASVspoof 2019.
 
 ## How the tests were kept fair
 
