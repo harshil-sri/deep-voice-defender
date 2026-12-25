@@ -17,10 +17,12 @@
 **Released model: `modern`** = `plus` + 4000-step fine-tune with MLAAD-tiny, best step 2000. In-the-Wild EER 3.4% [2.9-3.9]
 vs 50.0% for the best CNN variant; SONAR 1.7%. All numbers: `results/v3/`, README.md.
 Rule check: calib_modern 10.9% vs 33.1% for `plus` (pass); select 0.611% vs 0.123%, +0.488 against a 0.5 limit (narrow pass).
-Weights: `models/detector/{best.pt,calibration.json}` on Harshil's PC only (not in git), and in the private Kaggle output
+Weights: `models/detector/{best.pt,calibration.json}` (not in git), and in the private Kaggle output
 of `dvd-train-c` (runs/modern/best.pt). Tested through the API with the real weights on ElevenLabs, Hume and YouTube clips.
 
-**Open, needs Harshil:** where to publish the weights (they inherit MLAAD's non-commercial licence);
+Weights published 25 Dec as GitHub release `v3.0` (Harshil approved; non-commercial because of MLAAD).
+
+**Open:** a Hugging Face copy needs Harshil to sign in;
 the website; the paper, which still describes the CNN study.
 **Weak spots worth a next round:** ElevenLabs (41% called fake), StyleTTS2, A10; no Hindi and no real WhatsApp recordings tested.
 

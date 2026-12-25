@@ -85,7 +85,12 @@ cd deep-voice-defender
 pip install -r requirements.txt
 ```
 
-The trained weights (about 330 MB) are not in this repository and have not been published yet. Put `best.pt` and `calibration.json` in `models/detector/`. The calibration file is also in `results/v3/`.
+Then download the trained model (about 330 MB, non-commercial use only) from the [v3.0 release](https://github.com/harshil-sri/deep-voice-defender/releases/tag/v3.0) into `models/detector/`:
+
+```bash
+curl -L --create-dirs -o models/detector/best.pt https://github.com/harshil-sri/deep-voice-defender/releases/download/v3.0/best.pt
+curl -L -o models/detector/calibration.json https://github.com/harshil-sri/deep-voice-defender/releases/download/v3.0/calibration.json
+```
 
 ```bash
 python -m detector.predict voice_note.opus     # one file, JSON output
