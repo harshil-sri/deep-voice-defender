@@ -1,18 +1,13 @@
-# CORE ML
-tensorflow[and-cuda]   # Use 'tensorflow' instead of 'tensorflow[and-cuda]' if your laptop doesn't have an NVIDIA GPU
-nvidia-cuda-nvcc-cu12  # Required for XLA compiler on NVIDIA GPUs
+# Detector: check files, run the API and the demo. (Old CNN pipeline: requirements-legacy.txt)
+torch>=2.6
+transformers>=4.50
 numpy
-scikit-learn
-pandas
-
-# AUDIO PROCESSING
-librosa
-soundfile
-pydub
-ffmpeg-python
-
-# UI & TOOLS
-streamlit
-matplotlib
-seaborn
-jupyterlab
+scipy
+soundfile>=0.13        # bundles libsndfile with mp3 and ogg/opus support
+fastapi
+uvicorn
+python-multipart
+streamlit              # demo page only
+matplotlib             # scripts/plot_results.py only
+pytest                 # tests only
+httpx                  # tests only
