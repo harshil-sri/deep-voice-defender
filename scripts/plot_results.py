@@ -22,7 +22,7 @@ def main():
     fig, ax = plt.subplots(figsize=(8, 5.2), dpi=160)
     h = 0.34
     for i, (k, _) in enumerate(SETS):
-        for cells, dy, color, name in ((old, -h / 2 - .02, "#f47230", "Old CNN (best variant, 3 seeds)"),
+        for cells, dy, color, name in ((old, -h / 2 - .02, "#f47230", "Old CNN (best on ASVspoof 2019, 3 seeds)"),
                                        (new, h / 2 + .02, "#257de0", "New detector")):
             v = cells[k]["eer"] * 100
             ax.barh(i + dy, v, h, color=color, label=name if i == 0 else None)
@@ -39,7 +39,7 @@ def main():
     ax.xaxis.grid(True, color=GRID, lw=.8)
     ax.set_axisbelow(True)
     ax.spines[:].set_visible(False)
-    fig.suptitle("Error on recordings neither model was trained on", x=.02, ha="left", color=INK, fontsize=13)
+    fig.suptitle("Error on test sets neither model was trained on", x=.02, ha="left", color=INK, fontsize=13)
     fig.legend(loc="upper left", bbox_to_anchor=(.01, .945), ncols=2, frameon=False, labelcolor=INK)
     fig.tight_layout(rect=(0, 0, 1, .92))
     fig.savefig(f"{ROOT}/before_after.png")

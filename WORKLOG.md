@@ -34,7 +34,7 @@ Goal: a showcaseable detector by 2026-12-25 13:00 IST. Website and paper are out
 - Selection + threshold: ASVspoof 5 dev (unseen attacks) under 5 fixed conditions. NEVER a test set.
 - Held out: In-the-Wild, SONAR, ASVspoof 2019 eval, ASVspoof 2021 LA, DFADD, CD-ADD.
 - The CNN grid stays as the baseline and is scored on the same clips.
-- Account: harshilsrivastav only. The other tokens in ~/.kaggle belong to other people; do not use them.
+- Kaggle account: harshilsrivastav only.
 
 **Problems found in the October work:**
 - `evaluate.py` named outputs after `best.keras`, so all 15 models overwrote one file. FIXED.
@@ -101,17 +101,6 @@ XLS-R, the rest from data. `plus` wins the main-vs-plus rule. `dvd-train-c` (mod
 
 **Release bugs:** (a) FIXED: verdict uses the median window, at most 15 windows; (b) code FIXED: run `detector.calibrate` on
 NAME__select.csv and NAME__calib_modern.csv together.
-
-**OVERNIGHT HANDOFF (24 Dec, 23:15 IST).** Harshil wants the work to continue unattended all night, including after a
-5-hour usage limit resets. Any session picking this up:
-- `dvd-train-a` (main, noaug) ends about 02:00 IST; `dvd-train-b` (plus, only19) about 04:00 and may stop near step 8000
-  of 12000 on its time budget. That is fine: best.pt is saved, but say so in the write-up.
-- Status: `K="dvd-train-a dvd-train-b" bash ~/.cache/dvd-smoke/bin/peek.sh`; block until done: same K with `wait.sh`.
-- Download: `kaggle kernels output harshilsrivastav/dvd-train-a -p DIR` with KAGGLE_API_TOKEN read from
-  ~/.kaggle/access_token, never printed. It holds runs/NAME/best.pt, results/eval/NAME.json, results/scores/*.csv.
-- Then: apply the release rule below, calibrate, run predict on real files through CLI and API, build the results table
-  and figure, rewrite README, final review, commit, plain `git push`. Never commit .pt files or audio.
-- No purchases, no public model/dataset releases, no other people's Kaggle tokens. Ping his phone with final results.
 
 **Next steps, in order:**
 1. When both builds are COMPLETE, check their logs (class counts, errors 0), then push training:

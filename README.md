@@ -8,7 +8,7 @@ Give it an audio file and it answers **real**, **fake** or **uncertain**, with a
 
 ## Results
 
-All of these recordings were kept out of training. The score is the equal error rate (EER): lower is better, and 50% is the same as guessing.
+None of these test sets was used in training. The score is the equal error rate (EER): lower is better, and 50% is the same as guessing.
 
 | Test set | What it is | Old CNN | New detector |
 |---|---|---:|---:|
@@ -21,9 +21,9 @@ All of these recordings were kept out of training. The score is the equal error 
 | DFADD | Diffusion and flow-matching voices | 22.3% | **12.3%** |
 | CD-ADD | Voice cloning systems | 47.5% | **0.1%** |
 
-In-the-Wild is the number to trust most (3.4%, 95% interval 2.9 to 3.9). It is the only set whose real speech comes from sources unrelated to the training data. The old CNN column is the best of five variants, averaged over three training runs.
+In-the-Wild is the number to trust most (3.4%, 95% interval 2.9 to 3.9). For every other set, the real speech comes from the same source collections as some of the training data, so speakers, and possibly recordings, may overlap. The old CNN column is the variant that scored best on the ASVspoof 2019 benchmark, averaged over three training runs. Another variant did slightly better on some rows, but none got below 42% on In-the-Wild or SONAR.
 
-In practice, on the clean In-the-Wild clips the detector says:
+This is how the three answers split on the clean In-the-Wild clips, using one 4-second segment per clip. The tool itself takes the median over the whole recording, so its rates may differ.
 
 | | "real" | "uncertain" | "fake" |
 |---|---:|---:|---:|
@@ -36,6 +36,7 @@ Every model, test set and condition is in [`results/v3/table.md`](results/v3/tab
 
 - **ElevenLabs is the weakest common case.** On 173 clips it said fake for 41%, uncertain for 35% and real for 24%.
 - **StyleTTS2** is called fake only 19% of the time and one 2019 attack (A10) only 11%; most of the rest come back uncertain. FlashSpeech and NaturalSpeech3 are called fake about half the time.
+- **It can doubt real people.** On DFADD's 609 real clips it said real for only 61%, uncertain for 32.5% and fake for 6.2%. That is its worst false-alarm rate on any test set.
 - **New voice generators will appear** that it has never heard. A "real" verdict is not proof.
 - **It has not been tested on actual WhatsApp messages.** The compression, noise and phone tests are simulated with the same kind of codec.
 - It was trained mostly on English, with some German, French, Italian, Spanish and Chinese. Other languages, including Hindi, are untested.
@@ -59,7 +60,7 @@ What each step added, as In-the-Wild / SONAR error:
 
 | Model | In-the-Wild | SONAR |
 |---|---:|---:|
-| Best old CNN | 50.0% | 48.2% |
+| Old CNN (same variant as above) | 50.0% | 48.2% |
 | XLS-R on ASVspoof 2019 only (`only19`) | 11.6% | 38.4% |
 | + ASVspoof 5 (`main`) | 11.2% | 43.3% |
 | The same without rough audio (`noaug`) | 14.2% | 37.3% |
