@@ -116,7 +116,7 @@ It reads wav, flac, mp3 and ogg/opus directly, and other formats such as m4a if 
 
 ## Data and licences
 
-Trained on ASVspoof 2019 LA, ASVspoof 5, CVoiceFake (CC BY 4.0), ODSS (CC BY-SA 4.0) and MLAAD-tiny (CC BY-NC 4.0). MLAAD's licence covers training, so **the released model is for non-commercial use only**. Calibrated with [garystafford/deepfake-audio-detection](https://huggingface.co/datasets/garystafford/deepfake-audio-detection) (CC BY 4.0). The code is under the MIT licence.
+Trained on ASVspoof 2019 LA, ASVspoof 5, CVoiceFake (CC BY 4.0), ODSS (CC BY-SA 4.0) and MLAAD-tiny (CC BY-NC 4.0). MLAAD's licence covers training, so **the released model is for non-commercial use only**. Calibrated with [garystafford/deepfake-audio-detection](https://huggingface.co/datasets/garystafford/deepfake-audio-detection) (CC BY 4.0). The code is under the [MIT licence](LICENSE).
 
 ## Team
 

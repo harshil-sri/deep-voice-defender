@@ -20,8 +20,8 @@ Rule check: calib_modern 10.9% vs 33.1% for `plus` (pass); select 0.611% vs 0.12
 Weights: `models/detector/{best.pt,calibration.json}` on Harshil's PC only (not in git), and in the private Kaggle output
 of `dvd-train-c` (runs/modern/best.pt). Tested through the API with the real weights on ElevenLabs, Hume and YouTube clips.
 
-**Open, needs Harshil:** where to publish the weights (they inherit MLAAD's non-commercial licence); a LICENSE file (README says
-MIT, as before); the website; the paper, which still describes the CNN study.
+**Open, needs Harshil:** where to publish the weights (they inherit MLAAD's non-commercial licence);
+the website; the paper, which still describes the CNN study.
 **Weak spots worth a next round:** ElevenLabs (41% called fake), StyleTTS2, A10; no Hindi and no real WhatsApp recordings tested.
 
 ## History of the v3 push (24-25 Dec)
