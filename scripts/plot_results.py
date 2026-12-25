@@ -26,7 +26,8 @@ def main():
                                        (new, h / 2 + .02, "#257de0", "New detector")):
             v = cells[k]["eer"] * 100
             ax.barh(i + dy, v, h, color=color, label=name if i == 0 else None)
-            ax.text(v + .7, i + dy, f"{v:.1f}", va="center", color=INK, fontsize=9)
+            ax.text(v + .7, i + dy, f"{v:.1f}", va="center", color=INK, fontsize=9,
+                    bbox={"facecolor": "white", "edgecolor": "none", "pad": 1})
     ax.axvline(50, color=MUTED, lw=1, ls=(0, (3, 3)), zorder=0)
     ax.text(50.6, -.62, "guessing", color=MUTED, fontsize=9, va="center")
     ax.set_yticks(range(len(SETS)), [n for _, n in SETS], color=INK)

@@ -1,6 +1,6 @@
 """Turn the per-model score files into one summary (JSON for the site, Markdown for people).
 
-  python scripts/build_results.py --release xlsr_main [--scores DIR --calibration models/detector/calibration.json]
+  python scripts/build_results.py --release modern [--scores DIR --calibration models/detector/calibration.json]
 
 Reads results/v3/eval/*.json. With --scores (per-clip CSVs, not in git) it also
 reports how often the three-way verdict is right, wrong or "uncertain".
@@ -71,9 +71,9 @@ if __name__ == "__main__":
         s["release_verdicts"] = verdicts(a.scores, a.release, json.load(open(a.calibration)))
     json.dump(s, open(f"{ROOT}/summary.json", "w"), indent=1)
 
-    xlsr = sorted(g for g in groups if g.startswith("xlsr") or g in ("main", "noaug", "plus", "only19"))
-    cols = [c for c in ["cnn_v1", *CNN] if c in groups] + xlsr
-    lines = ["EER in % (lower is better, 50 = guessing). CNN columns except v1 are means over 3 seeds.", "",
+    cols = [c for c in ["cnn_v1", *CNN, "only19", "noaug", "main", "plus", "control", "modern"] if c in groups]
+    lines = ["EER in % (lower is better, 50 = guessing). CNN columns except v1 are means over 3 seeds. "
+             "`modern` is the released model; the README says what the others are.", "",
              "| Test set | " + " | ".join(cols) + " |", "|---|" + "---:|" * len(cols)]
     for k in s["models"][cols[0]]["test"]:
         lines.append(f"| {k.replace('|', ', ')} | " + " | ".join(f"{s['models'][c]['test'][k]['eer'] * 100:.1f}" for c in cols) + " |")

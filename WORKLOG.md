@@ -12,7 +12,19 @@
 
 ---
 
-## Current status — v3 DETECTOR IN PROGRESS (2026-12-24, un-paused by Harshil)
+## Current status — v3 DETECTOR FINISHED (2026-12-25)
+
+**Released model: `modern`** = `plus` + 4000-step fine-tune with MLAAD-tiny, best step 2000. In-the-Wild EER 3.4% [2.9-3.9]
+vs 50.0% for the best CNN variant; SONAR 1.7%. All numbers: `results/v3/`, README.md.
+Rule check: calib_modern 10.9% vs 33.1% for `plus` (pass); select 0.611% vs 0.123%, +0.488 against a 0.5 limit (narrow pass).
+Weights: `models/detector/{best.pt,calibration.json}` on Harshil's PC only (not in git), and in the private Kaggle output
+of `dvd-train-c` (runs/modern/best.pt). Tested through the API with the real weights on ElevenLabs, Hume and YouTube clips.
+
+**Open, needs Harshil:** where to publish the weights (they inherit MLAAD's non-commercial licence); a LICENSE file (README says
+MIT, as before); the website; the paper, which still describes the CNN study.
+**Weak spots worth a next round:** ElevenLabs (41% called fake), StyleTTS2, A10; no Hindi and no real WhatsApp recordings tested.
+
+## History of the v3 push (24-25 Dec)
 
 Goal: a showcaseable detector by 2026-12-25 13:00 IST. Website and paper are out of scope for this push.
 

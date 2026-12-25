@@ -1,126 +1,123 @@
-# 🛡️ Deep-Voice Defender (WhatsApp-Ready)
+# Deep Voice Defender
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-blue?style=for-the-badge&logo=python&logoColor=white)
-![TensorFlow](https://img.shields.io/badge/TensorFlow-2.14-orange?style=for-the-badge&logo=tensorflow&logoColor=white)
-![Focus](https://img.shields.io/badge/Focus-Robustness-red?style=for-the-badge)
-![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
+Checks whether a voice recording is a real person or AI-generated, including compressed, noisy voice notes like the ones people forward on messaging apps.
 
-> **"Deepfakes don't spread in studios. They spread on WhatsApp."**
+Give it an audio file and it answers **real**, **fake** or **uncertain**, with an estimated probability for the whole recording and for each part of it.
 
-**Deep-Voice Defender** is a robust Deep Learning system designed to detect AI-generated speech in **real-world scenarios**. Unlike standard academic models that fail on compressed audio, our architecture is specifically trained to handle the **OPUS codec compression** and **environmental noise** found in messaging apps like WhatsApp, Telegram, and Signal.
+![Error rates of the old and new models on seven test sets](results/v3/before_after.png)
 
----
+## Results
 
-## 🎯 Our USP: "The Real-World Layer"
+All of these recordings were kept out of training. The score is the equal error rate (EER): lower is better, and 50% is the same as guessing.
 
-Most detectors achieve 99% accuracy on clean data but drop to 50% when a file is sent via WhatsApp. We solve this by introducing a **Dynamic Corruption Layer** during training:
+| Test set | What it is | Old CNN | New detector |
+|---|---|---:|---:|
+| In-the-Wild | Public figures, real recordings and deepfakes from the internet | 50.0% | **3.4%** |
+| In-the-Wild, Opus 16 kbps | The same clips through voice-note style compression | 46.7% | **3.9%** |
+| In-the-Wild, phone | The same clips at phone-line quality | 49.9% | **3.8%** |
+| SONAR | Newer AI voices, including OpenAI's | 48.2% | **1.7%** |
+| ASVspoof 2019 LA eval | Older academic benchmark, silence trimmed | 34.8% | **2.5%** |
+| ASVspoof 2021 LA | The same kind of fakes over phone and internet codecs | 39.4% | **4.7%** |
+| DFADD | Diffusion and flow-matching voices | 22.3% | **12.3%** |
+| CD-ADD | Voice cloning systems | 47.5% | **0.1%** |
 
-1.  **OPUS Simulation:** We train on audio crushed to 16-32kbps bitrates to mimic messaging app compression.
-2.  **Noise Injection:** We introduce Gaussian noise and environmental background sounds (traffic, fans) to force the model to learn invariant features.
+In-the-Wild is the number to trust most (3.4%, 95% interval 2.9 to 3.9). It is the only set whose real speech comes from sources unrelated to the training data. The old CNN column is the best of five variants, averaged over three training runs.
 
----
+In practice, on the clean In-the-Wild clips the detector says:
 
-## 🧠 How It Works (The Robust Pipeline)
+| | "real" | "uncertain" | "fake" |
+|---|---:|---:|---:|
+| Real recordings | 85.9% | 13.3% | 0.8% |
+| Fakes | 0.8% | 5.6% | 93.6% |
 
-```mermaid
-graph LR
-    A[🎤 Clean Audio] -->|Augmentation| B{🌪️ The 'Real-World' Mixer}
-    B -->|Add Noise| C[🔊 Noisy Audio]
-    B -->|Simulate OPUS| D[📉 Compressed Audio]
-    C & D -->|STFT + Log Scale| E[🖼️ Mel-Spectrogram]
-    E -->|Input Features| F[🧠 CNN Model]
-    F -->|Binary Output| G{🔴 Fake / 🟢 Real}
-```
+Every model, test set and condition is in [`results/v3/table.md`](results/v3/table.md), and [`results/v3/summary.json`](results/v3/summary.json) has the same numbers for use on a website.
 
----
+## Where it fails
 
-## 📊 Dataset & Augmentation
+- **ElevenLabs is the weakest common case.** On 173 clips it said fake for 41%, uncertain for 35% and real for 24%.
+- **StyleTTS2** is called fake only 19% of the time and one 2019 attack (A10) only 11%; most of the rest come back uncertain. FlashSpeech and NaturalSpeech3 are called fake about half the time.
+- **New voice generators will appear** that it has never heard. A "real" verdict is not proof.
+- **It has not been tested on actual WhatsApp messages.** The compression, noise and phone tests are simulated with the same kind of codec.
+- It was trained mostly on English, with some German, French, Italian, Spanish and Chinese. Other languages, including Hindi, are untested.
+- It judges speech only. It does not find short edits inside a genuine recording.
 
-We rely on the **ASVspoof 2019 (Logical Access)** dataset, hardened with our custom augmentation pipeline.
+## What was wrong with the first version
 
-| Feature | Standard Models | **Deep-Voice Defender** |
-| :--- | :---: | :---: |
-| **Data Source** | Clean FLAC files | Compressed & Noisy Audio |
-| **Bitrate** | Lossless (High Quality) | Variable (Low to High) |
-| **Robustness** | ❌ Fails on WhatsApp | ✅ Works on WhatsApp |
-| **Noise Handling** | ❌ Sensitive to Silence | ✅ Robust to Background Noise |
+The first version was a small CNN on spectrograms. It scored well on the ASVspoof 2019 benchmark (7.7% EER for the best variant) but guessed on real-world audio.
 
----
+Much of that score came from silence. In ASVspoof 2019, real clips have about 1.0 s of silence at the edges and fakes about 0.2 s, and the length of that silence alone, with no model, gets 17.6% EER. With the silence trimmed, the CNNs went from 7-13% to 34-49%. See [`scripts/silence_test.py`](scripts/silence_test.py).
 
-## 🛠️ Installation & Setup
+## How it works
 
-<details>
-<summary><b>Click to expand Installation Steps</b></summary>
+1. **Backbone:** the first 12 layers of [XLS-R 300M](https://huggingface.co/facebook/wav2vec2-xls-r-300m), a speech model from Meta, with a small classifier on top.
+2. **No silence shortcut:** edges are trimmed and short clips are repeated instead of padded.
+3. **Rough audio in training:** Opus, MP3, phone codecs, noise and echo are applied equally to real and fake clips.
+4. **Real and fake speech from every source,** so the model cannot learn "this dataset means fake".
+5. **Long recordings** are split into 4-second windows and judged by the median window.
 
-### 1. Clone the Repository
+What each step added, as In-the-Wild / SONAR error:
+
+| Model | In-the-Wild | SONAR |
+|---|---:|---:|
+| Best old CNN | 50.0% | 48.2% |
+| XLS-R on ASVspoof 2019 only (`only19`) | 11.6% | 38.4% |
+| + ASVspoof 5 (`main`) | 11.2% | 43.3% |
+| The same without rough audio (`noaug`) | 14.2% | 37.3% |
+| `main` + Common Voice based fakes and ODSS (`plus`) | 6.9% | 16.6% |
+| `plus` + 4,000 more steps, no new data (`control`) | 5.7% | 11.3% |
+| **`plus` + MLAAD-tiny (`modern`, released)** | **3.4%** | **1.7%** |
+
+Training on rough audio helped on In-the-Wild and on noisy clips. It did not help everywhere: `noaug` was better than `main` on clean SONAR, DFADD, CD-ADD and ASVspoof 2019.
+
+## How the tests were kept fair
+
+- The model and threshold were chosen on separate data: ASVspoof 5 dev, plus six commercial voices (ElevenLabs, Polly, Hume, Kokoro, Luvvoice, Speechify) against YouTube speech. That second set also sets the "uncertain" range, so the ElevenLabs figures above are not from an untouched test.
+- The rule for choosing between models was written in [`WORKLOG.md`](WORKLOG.md) before the scores were seen. The released model met it narrowly: its error on ASVspoof 5 dev rose by 0.49 points, and the limit was 0.5.
+- The MLAAD step was added **because** an earlier model failed on SONAR. SONAR is therefore not a fully independent test of the released model. No OpenAI clips were used in training, and generators that also appear in SONAR, DFADD or CD-ADD were left out of the MLAAD data.
+- Each new model was trained once, so small differences between them may be chance.
+
+## Use it
+
 ```bash
-git clone [https://github.com/YOUR_USERNAME/deep-voice-defender.git](https://github.com/YOUR_USERNAME/deep-voice-defender.git)
+git clone https://github.com/harshil-sri/deep-voice-defender.git
 cd deep-voice-defender
-```
-
-### 2. Create the Virtual Environment
-```bash
-# Linux / WSL
-python3 -m venv venv
-source venv/bin/activate
-```
-
-### 3. Install Dependencies
-```bash
 pip install -r requirements.txt
 ```
 
-### 4. Setup Data
-Download the **ASVspoof 2019 LA** dataset and place it in `data/raw/LA/`.
-</details>
+The trained weights (about 330 MB) are not in this repository and have not been published yet. Put `best.pt` and `calibration.json` in `models/detector/`. The calibration file is also in `results/v3/`.
 
----
-
-## 🚀 Usage
-
-### 1. Preprocessing
-Standardizes the dataset length and sample rate.
 ```bash
-python src/preprocessing.py
+python -m detector.predict voice_note.opus     # one file, JSON output
+streamlit run app.py                           # demo page: upload or record
+uvicorn detector.api:app --port 8000           # API for a website
+curl -F file=@voice_note.opus http://localhost:8000/analyze
 ```
 
-### 2. Training (With Augmentation)
-Trains the CNN with the custom "WhatsApp-Simulation" layer active.
-*(Coming Soon)*
-```bash
-python src/model.py
+```json
+{"verdict": "fake", "probability_fake": 0.9968, "seconds": 8.83, "analysed_seconds": 8.71,
+ "windows": [{"start": 0.0, "probability_fake": 0.9969}, {"start": 2.0, "probability_fake": 0.9969},
+             {"start": 4.0, "probability_fake": 0.9931}, {"start": 4.71, "probability_fake": 0.9966}]}
 ```
 
----
+"Uncertain" means an estimate between about 8% and 57%. A one-minute recording takes about 5 seconds on a desktop CPU (Ryzen 7 7700X). At most 2 minutes of a file are read, and 15 windows spread across them are judged.
 
-## 🗺️ Roadmap & Progress
+It reads wav, flac, mp3 and ogg/opus directly, and other formats such as m4a if ffmpeg is installed. For browser calls, set `DVD_ORIGINS` to your site's address. The API does not store uploads. It has no login or rate limit, so add those before putting it online.
 
-**Current: conference-paper upgrade (v2) — an empirical codec-robustness study on ASVspoof 2019 LA.**
+## Repository
 
-- [x] **v2 pipeline:** preprocessing (global-stat mels), static augmentation pool
-      (true-Opus / resample / noise), resumable trainer, official EER + min t-DCF eval.
-- [x] **All 15 training runs** (5 augmentation modes × 3 seeds) trained on Kaggle GPUs
-      (2026-10-24; best dev EER 2.5–4.0 % for the full-augmentation mode).
-- [ ] **Clean eval sweep** on dev+eval for all 15 models (next step — see
-      [`docs/SUPERVISOR_RUNBOOK.md`](docs/SUPERVISOR_RUNBOOK.md) for the exact procedure).
-- [ ] **Codec-robustness matrix** (re-encoded eval set) + **ASVspoof 2021 LA** cross-corpus eval.
-- [ ] **Figures, efficiency table, paper** (`paper/PLAN.md`).
+| Path | Contents |
+|---|---|
+| `detector/` | The new detector: audio, model, training, scoring, prediction, API |
+| `kaggle/` | Jobs that build the data and train on Kaggle GPUs |
+| `results/v3/` | Scores for every model |
+| `tests/` | `pytest tests/test_detector.py tests/test_inference.py` |
+| `src/`, `requirements-legacy.txt` | The original TensorFlow CNN, kept as the baseline |
+| `paper/` | Paper draft, not finished. It still describes the CNN study |
 
-Supervising the training/eval pipeline? Start with
-[`docs/SUPERVISOR_RUNBOOK.md`](docs/SUPERVISOR_RUNBOOK.md) — it has every command,
-guardrail and failure playbook. Project state lives in [`WORKLOG.md`](WORKLOG.md).
+## Data and licences
 
----
+Trained on ASVspoof 2019 LA, ASVspoof 5, CVoiceFake (CC BY 4.0), ODSS (CC BY-SA 4.0) and MLAAD-tiny (CC BY-NC 4.0). MLAAD's licence covers training, so **the released model is for non-commercial use only**. Calibrated with [garystafford/deepfake-audio-detection](https://huggingface.co/datasets/garystafford/deepfake-audio-detection) (CC BY 4.0). The code is under the MIT licence.
 
-## 👨‍💻 The Team
+## Team
 
-| Name | Role | GitHub |
-| :--- | :--- | :--- |
-| **Harshil** | Lead Developer / AI Engineer | [@Harshil](https://github.com/harshil-sri) |
-| **Mrigank** | Developer / Data Engineer | [@Mrigank](https://github.com/mrigank-rana) |
-
----
-
-<div align="center">
-  <sub>Built with 💀 and ☕ by the Deep-Voice Defender Team.</sub>
-</div>
+[Harshil](https://github.com/harshil-sri) and [Mrigank](https://github.com/mrigank-rana). It began as a college project.

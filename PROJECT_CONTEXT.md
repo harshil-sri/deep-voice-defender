@@ -1,8 +1,9 @@
 # Deep-Voice Defender — Project Context
 
-**Last Updated:** 2026-10-25
-**Status:** All 15 grid runs TRAINED on Kaggle (session 1, 2026-10-24); clean-eval sweep is the next action; pipeline currently PAUSED by Harshil.
-**Read next:** `WORKLOG.md` top section (live handoff log), `docs/SUPERVISOR_RUNBOOK.md` (how to supervise the remaining Kaggle sessions — written for an AI agent), `paper/PLAN.md` (claims → experiments map).
+**Last Updated:** 2026-12-25
+**Status:** v3 is the released detector (`detector/`, PyTorch, XLS-R). README.md has its results and limits, and the top of
+`WORKLOG.md` has the history and open items. **Everything below describes the older v2 CNN study** (`src/`, TensorFlow),
+which is now the baseline and the subject of the paper draft.
 
 ---
 
