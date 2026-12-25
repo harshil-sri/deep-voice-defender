@@ -33,3 +33,4 @@ results/kaggle_sessions/**/deepvoice-defender-training.log
 # v3 detector weights and per-clip scores
 *.pt
 results/v3/scores/
+paper/report.pdf

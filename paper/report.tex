@@ -1,0 +1,144 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[a4paper,margin=1.9cm]{geometry}
+\usepackage{booktabs,graphicx,url,microtype}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+\title{\textbf{From Guessing to 3.4\% Error:\\An Engineering Report on Rebuilding an Audio Deepfake Detector}}
+\author{Harshil Srivastav \and Mrigank Rana}
+\date{Draft, December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We report how a student audio deepfake detector that looked good on a benchmark turned out to guess on real-world recordings, and what fixed it. The original system, a small convolutional network trained on ASVspoof 2019, had a 7.7\% equal error rate (EER) on that benchmark but 50.0\% on In-the-Wild. Much of its benchmark score depended on silence at the edges of clips: trimming it raised the EER of four of our models from 7--13\% to 34--49\%. We replaced it with a truncated XLS-R model and changed the training data in steps, with a matched control for the last step. The released model reaches 3.4\% EER on a 5,997-clip sample of In-the-Wild (95\% interval 2.4--4.7 when resampling speakers). Adding data from 64 further speech generators, most of them recent, together with real audiobook speech gave a gain of 2.3 points over the same number of extra training steps on the old data (interval 0.9--4.4). Codec and noise augmentation helped on noisy audio but made four clean test sets worse. The detector still misses many ElevenLabs and StyleTTS2 clips. Neither the silence shortcut nor the value of diverse data is a new finding; our contribution is a documented case study with model-selection rules written in advance, negative results, code and weights.
+\end{abstract}
+
+\section{Introduction}
+Synthetic voices are now easy to make and to forward as compressed voice notes. Detectors are usually reported on benchmarks whose clips differ from such recordings in codec, noise, speaker and generator, and they are known to generalise poorly to audio collected in the wild \cite{wild}.
+
+This report describes a small project that met this problem directly. Our first detector was a course project. Its benchmark scores were respectable, and its documentation claimed that it worked on messaging-app audio, which had never been measured. When we did measure it on unrelated recordings, it was at chance.
+
+We make no claim to a new method or to state-of-the-art accuracy. We offer:
+\begin{itemize}\setlength\itemsep{0pt}
+\item a check of how far our own benchmark scores depended on edge silence (Section~\ref{sec:silence});
+\item a stepwise comparison of pretraining, augmentation and training data on six held-out test sets, with a matched control for the final step (Section~\ref{sec:results});
+\item the cases where the released model fails, and the ways in which our own evaluation is weaker than it looks (Sections~\ref{sec:fail} and \ref{sec:limits}).
+\end{itemize}
+
+\section{Related work}
+\textbf{Shortcuts.} M\"uller et al.\ showed that the length of leading silence alone separates much of ASVspoof 2019, and that trimming it degrades trained models \cite{silence}. Zhang et al.\ studied the effect of silence in more depth \cite{zhang}. A recent audit of 20 corpora finds that silence, duration, loudness or text alone gives useful predictions on most of them \cite{shortcuts}, and intervention-based tests point to non-speech intervals as a dominant cue \cite{rubio}.
+
+\textbf{Data.} Fine-tuned self-supervised speech models with data augmentation are an established approach \cite{tak,rawboost}. Several recent studies examine training data directly and report that diversity of sources and generators matters more than volume \cite{datacentric,scale}. Our results agree with theirs.
+
+\section{Method}
+\subsection{Models}
+\textbf{Baseline.} A convolutional network on $128\times128$ log-mel spectrograms, trained on ASVspoof 2019 LA with five augmentation settings and three seeds each. Unless stated otherwise, we report the \emph{full} variant, which mixes clean, Opus and noisy audio and scored best on the official benchmark.
+
+\textbf{New detector.} The first 12 transformer layers of XLS-R 300M \cite{xlsr}, with a frozen convolutional front end, a learned weighting of layers, attentive statistics pooling and a small classifier. We trained on random 4-second crops with binary cross-entropy, AdamW (learning rate $10^{-5}$ for the encoder), batch size 24 and 12,000 steps, on free Kaggle T4 GPUs.
+
+\subsection{Preprocessing and sampling}
+Silence at both edges is trimmed for every clip, and short clips are repeated rather than zero-padded. Each combination of corpus and class is sampled equally, and every corpus contains both classes, so knowing the corpus does not reveal the label. Augmentation is identical for real and fake clips: Opus at 6--48\,kbps, MP3, $\mu$-law telephone audio, coloured noise, reverberation and RawBoost-like distortion, with 30\% of clips left clean.
+
+\subsection{Training configurations}
+Table~\ref{tab:data} lists the corpora. The configurations are:
+\emph{only19} (ASVspoof 2019);
+\emph{main} (adds ASVspoof 5);
+\emph{noaug} (\emph{main} without augmentation);
+\emph{plus} (\emph{main} with CVoiceFake and ODSS);
+\emph{modern} (4,000 further steps from \emph{plus}, adding MLAAD-tiny with M-AILABS real speech); and
+\emph{control} (the same further steps from \emph{plus} without the added corpus).
+From MLAAD-tiny we removed five systems that also occur in our test or calibration data: MatchaTTS, WhisperSpeech, OpenVoice V2, viXTTS and Kokoro.
+
+\begin{table}[t]\centering\small
+\caption{Training clips after preprocessing.}\label{tab:data}
+\begin{tabular}{lrr}\toprule
+Corpus & Real & Fake\\\midrule
+ASVspoof 2019 LA train \cite{asv19} & 2,580 & 22,800\\
+ASVspoof 5 train (subset) \cite{asv5} & 11,336 & 36,000\\
+CVoiceFake (subset) \cite{safeear} & 6,761 & 33,225\\
+ODSS \cite{odss} & 7,961 & 18,993\\
+MLAAD-tiny \cite{mlaad} & 7,386 & 7,397\\\bottomrule
+\end{tabular}\end{table}
+
+\subsection{Evaluation}
+We test on In-the-Wild \cite{wild}, SONAR \cite{sonar}, ASVspoof 2019 LA eval, ASVspoof 2021 LA, DFADD \cite{dfadd} and CD-ADD \cite{cdadd}, using fixed random subsets of the larger sets. All systems, including the baseline, are scored on the same trimmed 4-second segments. In-the-Wild and SONAR are also scored after 16\,kbps Opus, 15\,dB noise, both together, and a telephone simulation.
+
+Checkpoints and thresholds are chosen on ASVspoof 5 development data, whose attacks do not occur in training. For the last round we added a second selection set of six commercial systems (ElevenLabs, Amazon Polly, Hume, Kokoro, Luvvoice, Speechify) against speech from YouTube.
+
+\textbf{Rules written in advance.} Before any new model was tested we recorded that \emph{plus} would replace \emph{main} only if its selection EER was within 0.5 points. Before the last round was trained we recorded that \emph{modern} would replace \emph{plus} only if it had a lower EER on the commercial systems and lost no more than 0.5 points on ASVspoof 5 development data. It passed: 10.9\% against 33.1\%, and a loss of 0.49 points, which is a narrow pass.
+
+\textbf{Uncertainty.} Clips from one speaker are not independent. For In-the-Wild we therefore resample its 54 speakers (5,000 times) rather than single clips.
+
+\section{How much did silence matter?}\label{sec:silence}
+We took 700 real and 700 fake clips from ASVspoof 2019 eval. Real clips had a median of 1.03\,s of edge silence and fake clips 0.18\,s. The length of that silence alone, with no model, gives 17.6\% EER. We then scored four of our baseline networks, one from each of four augmentation settings, on the same clips with and without the silence. Their EER rose from 6.6--12.7\% to 33.7--49.0\%, or to 31.7--34.0\% when the trimmed clip was repeated to fill the window.
+
+Trimming is also a change of input the networks were not trained on, so this does not show that silence was all they had learned. It shows that they relied on it heavily. It is not what makes them fail in the wild: on In-the-Wild they are near chance or worse with untrimmed audio too (48.0--64.7\%).
+
+\section{Results}\label{sec:results}
+\input{tables}
+
+Table~\ref{tab:steps} gives the main comparison and Table~\ref{tab:cond} the effect of degraded audio.
+
+\textbf{Pretraining gave the largest gain.} With the same ASVspoof 2019 training corpus as the baseline, the XLS-R model lowers In-the-Wild EER from 50.0\% to 11.6\%. The two systems also differ in preprocessing, sampling and augmentation, so the gain cannot be assigned to pretraining alone.
+
+\textbf{More data of the same kind did little.} Adding ASVspoof 5 changed In-the-Wild by 0.4 points (interval $-2.5$ to 3.8).
+
+\textbf{Different data helped.} Adding CVoiceFake and ODSS lowered In-the-Wild from 11.2\% to 6.9\% (difference 4.3, interval 0.6 to 7.9) and SONAR from 43.3\% to 16.6\%.
+
+\textbf{Recent generators helped beyond extra training.} The control improved on \emph{plus} from 6.9\% to 5.7\% simply by training longer, a gain we would have credited to the new data without it. The added corpus gave a further 2.3 points (interval 0.9 to 4.4). On SONAR the control reached 11.3\% and the model with the new corpus 1.7\%.
+
+\textbf{Augmentation was not a uniform gain.} It cut the EER on noisy In-the-Wild clips from 22.0\% to 8.3\%. On clean In-the-Wild clips the difference of 3.0 points could be chance (interval $-0.1$ to 7.4). On clean SONAR, DFADD, CD-ADD and ASVspoof 2019 the model without augmentation was better.
+
+\section{Where the released model fails}\label{sec:fail}
+The tool gives one of three answers: real, fake or uncertain. The uncertain range is set on the two selection sets. On clean In-the-Wild clips it calls 85.9\% of real clips real, 13.3\% uncertain and 0.8\% fake, and calls 93.6\% of fakes fake.
+
+\begin{itemize}\setlength\itemsep{0pt}
+\item \textbf{ElevenLabs:} of 173 clips, 41\% are called fake, 35\% uncertain and 24\% real. These clips were part of the selection data, so this is not an untouched test.
+\item \textbf{StyleTTS2} (DFADD): 19\% called fake. \textbf{Attack A10} (ASVspoof 2019): 11\%.
+\item \textbf{Real speech in DFADD:} 61\% called real, 32.5\% uncertain and 6.2\% fake, the worst false-alarm rate we measured.
+\end{itemize}
+
+An earlier checkpoint shows why the selection set matters. \emph{main} had 0.26\% EER on ASVspoof 5 development data and yet called all 600 clips of OpenAI speech in SONAR real. A development set can be nearly solved and say almost nothing about newer generators.
+
+\section{Limitations}\label{sec:limits}
+\begin{itemize}\setlength\itemsep{0pt}
+\item \textbf{One seed.} Each new model was trained once. Our intervals cover the choice of test speakers, not the variation between training runs.
+\item \textbf{SONAR is not independent of the last round.} Its failure on SONAR is why we added recent generators. In-the-Wild scores of the earlier models had also been seen by then, although they were not used to choose between models.
+\item \textbf{Shared sources.} For every test set except In-the-Wild, real speech comes from the same source collections as some training data, so speakers and possibly recordings may overlap.
+\item \textbf{One known generator overlap.} Grad-TTS is a training attack in ASVspoof 5 and also one of the five systems in DFADD, so DFADD is not fully unseen for any model trained on ASVspoof 5. We removed overlaps by system name only for the MLAAD-tiny data.
+\item \textbf{Remaining shortcuts.} Text alone separates SONAR at 9.0\% EER, because its real clips are audiobook-like \cite{shortcuts}. Our added real speech is also from audiobooks, so part of the SONAR gain may reflect speaking style. The same audit finds that leading silence separates MLAAD from M-AILABS at 2.9\% EER, and at 49.5\% after trimming. We trim, but did not measure what remains with our method.
+\item \textbf{Simulated channels.} We did not test recordings sent through a real messaging app or phone call.
+\item \textbf{Languages.} Training covers English and a few other languages. We tested no Hindi or other Indian languages.
+\item \textbf{Subsets.} We use samples of the larger test sets and trimmed audio, so our figures are not directly comparable with published ones.
+\end{itemize}
+
+\section{Conclusion}
+Three habits changed our conclusions more than any modelling choice: testing on recordings unrelated to training, checking what a trivial feature can score, and training a control before crediting new data. The result is a usable detector with known gaps, not a solved problem. The most useful next steps are repeated training runs, recordings from real messaging apps, and Indian languages.
+
+\section*{Availability and disclosure}
+Code, scores and the dated decision log are at \url{https://github.com/harshil-sri/deep-voice-defender}, and the weights are in release v3.0 for non-commercial use only, because of the MLAAD licence. An AI assistant wrote much of the code, ran the experiments and drafted this report. The authors are responsible for its content.
+
+\begin{thebibliography}{99}\small\setlength\itemsep{0pt}
+\bibitem{wild} N. M. M\"uller, P. Czempin, F. Dieckmann, et al. Does audio deepfake detection generalize? \emph{Interspeech}, 2022. arXiv:2203.16263.
+\bibitem{silence} N. M. M\"uller, F. Dieckmann, P. Czempin, et al. Speech is silver, silence is golden: What do ASVspoof-trained models really learn? arXiv:2106.12914, 2021.
+\bibitem{zhang} Y. Zhang, Z. Li, J. Lu, et al. The impact of silence on speech anti-spoofing. \emph{IEEE/ACM Trans. Audio, Speech, Lang. Process.}, 31:3374--3389, 2023.
+\bibitem{shortcuts} N. M. M\"uller, P. Kawa, H. Cucu, et al. Right for the wrong reasons: Trivial shortcuts in audio deepfake datasets. arXiv:2612.07089, 2026.
+\bibitem{rubio} S. Rubio, P. Bello, D. Ribas, et al. An intervention-based framework for shortcut diagnosis in spoofing countermeasures. \emph{Odyssey}, 2026. arXiv:2607.03150.
+\bibitem{tak} H. Tak, M. Todisco, X. Wang, et al. Automatic speaker verification spoofing and deepfake detection using wav2vec 2.0 and data augmentation. arXiv:2202.12233, 2022.
+\bibitem{rawboost} H. Tak, M. Kamble, J. Patino, et al. RawBoost: A raw data boosting and augmentation method applied to automatic speaker verification anti-spoofing. arXiv:2111.04433, 2021.
+\bibitem{datacentric} W. Huang, Y. Mao, Y. Qian. A data-centric approach to generalizable speech deepfake detection. arXiv:2512.18210, 2025.
+\bibitem{scale} Z. Yi, J. Xue, Y. Ren, et al. Exploring the scale and diversity of speech anti-spoofing datasets: Experiments and analysis. arXiv:2606.08038, 2026.
+\bibitem{xlsr} A. Babu, C. Wang, A. Tjandra, et al. XLS-R: Self-supervised cross-lingual speech representation learning at scale. arXiv:2111.09296, 2021.
+\bibitem{asv19} X. Wang, J. Yamagishi, M. Todisco, et al. ASVspoof 2019: A large-scale public database of synthesized, converted and replayed speech. \emph{Comput. Speech Lang.}, 64:101114, 2020.
+\bibitem{asv5} X. Wang, H. Delgado, H. Tak, et al. ASVspoof 5: Design, collection and validation of resources for spoofing, deepfake, and adversarial attack detection using crowdsourced speech. \emph{Comput. Speech Lang.}, 95:101825, 2026.
+\bibitem{safeear} X. Li, K. Li, Y. Zheng, et al. SafeEar: Content privacy-preserving audio deepfake detection. arXiv:2409.09272, 2024.
+\bibitem{odss} A. Yaroshchuk, C. Papastergiopoulos, L. Cuccovillo, et al. An open dataset of synthetic speech. \emph{IEEE WIFS}, 2023.
+\bibitem{mlaad} N. M. M\"uller, P. Kawa, W. H. Choong, et al. MLAAD: The multi-language audio anti-spoofing dataset. arXiv:2401.09512, 2024.
+\bibitem{sonar} X. Li, P.-Y. Chen, W. Wei. Where are we in audio deepfake detection? A systematic analysis over generative and detection models. arXiv:2410.04324, 2024.
+\bibitem{dfadd} J. Du, I.-M. Lin, I.-H. Chiu, et al. DFADD: The diffusion and flow-matching based audio deepfake dataset. arXiv:2409.08731, 2024.
+\bibitem{cdadd} Y. Li, M. Zhang, M. Ren, et al. Cross-domain audio deepfake detection: Dataset and analysis. arXiv:2404.04904, 2024.
+\end{thebibliography}
+\end{document}

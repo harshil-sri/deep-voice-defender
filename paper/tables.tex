@@ -1,0 +1,27 @@
+\begin{table*}[t]\centering\small
+\caption{EER (\%) on clean, silence-trimmed test clips; lower is better and 50 is chance. The baseline is the mean of three seeds; the other models were trained once. The interval resamples In-the-Wild (ITW) speakers.}\label{tab:steps}
+\begin{tabular}{lrrrrrrc}
+\toprule
+Model & ITW & SONAR & ASV19 & ASV21 & DFADD & CD-ADD & ITW 95\% interval\\\midrule
+Baseline CNN & 50.0 & 48.2 & 34.8 & 39.4 & 22.3 & 47.5 & --\\
+only19 & 11.6 & 38.4 & 13.2 & 12.2 & 43.3 & 13.5 & 8.7--15.2\\
+main & 11.2 & 43.3 & 13.3 & 11.9 & 32.6 & 2.9 & 7.7--14.8\\
+noaug & 14.2 & 37.3 & 10.5 & 12.0 & 16.2 & 1.5 & 9.9--18.7\\
+plus & 6.9 & 16.6 & 7.4 & 8.9 & 19.7 & 0.6 & 4.7--10.3\\
+control & 5.7 & 11.3 & 5.3 & 7.9 & 19.9 & 0.3 & 3.9--8.5\\
+modern (released) & 3.4 & 1.7 & 2.5 & 4.7 & 12.3 & 0.1 & 2.4--4.7\\
+\bottomrule\end{tabular}\end{table*}
+
+\begin{table}[t]\centering\small\setlength\tabcolsep{4.5pt}
+\caption{EER (\%) on In-the-Wild under simulated channels.}\label{tab:cond}
+\begin{tabular}{lrrrrr}
+\toprule
+Model & Clean & Opus & Phone & Noise & Opus+noise\\\midrule
+Baseline CNN & 50.0 & 46.7 & 49.9 & 48.9 & 47.2\\
+only19 & 11.6 & 12.0 & 11.1 & 11.7 & 12.2\\
+main & 11.2 & 11.6 & 8.5 & 8.3 & 10.3\\
+noaug & 14.2 & 13.6 & 17.3 & 22.0 & 15.9\\
+plus & 6.9 & 7.4 & 6.7 & 7.3 & 8.6\\
+control & 5.7 & 6.1 & 5.1 & 6.0 & 7.0\\
+modern & 3.4 & 3.9 & 3.8 & 4.3 & 6.3\\
+\bottomrule\end{tabular}\end{table}
