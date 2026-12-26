@@ -6,6 +6,7 @@
 \usepackage{booktabs,graphicx,url,microtype}
 \usepackage[hidelinks]{hyperref}
 \urlstyle{same}
+\hypersetup{pdftitle={Deep Voice Defender: Telling Real Voices from AI-Generated Speech in Real-World Audio},pdfauthor={Harshil Srivastav, Mrigank Rana}}
 \title{\textbf{Deep Voice Defender: Telling Real Voices from\\AI-Generated Speech in Real-World Audio}\\[4pt]\large An engineering report}
 \author{Harshil Srivastav \and Mrigank Rana}
 \date{\small Artificial Intelligence and Machine Learning, School of Engineering \& Technology,\\
@@ -122,7 +123,7 @@ An earlier checkpoint shows why the selection set matters. \emph{main} had 0.26\
 Deep Voice Defender now separates real from AI-generated speech on unrelated real-world recordings with a 3.4\% equal error rate, and stays below 7\% under the simulated channels we tried. It is a usable tool with known gaps, not a solved problem. Three habits kept our conclusions honest: testing on recordings unrelated to training, checking what a trivial feature can score, and training a control before crediting new data. The most useful next steps are repeated training runs, recordings from real messaging apps, and Indian languages.
 
 \section*{Availability and disclosure}
-Code, summary results and the dated decision log are at \url{https://github.com/harshil-sri/deep-voice-defender}, and the weights are in release v3.0 for non-commercial use only, because of the MLAAD licence. An AI assistant wrote much of the code, ran the experiments and drafted this report. The authors are responsible for its content.
+Code, summary results and the dated decision log are at \url{https://github.com/harshil-sri/deep-voice-defender}, and the weights are in release v3.0 for non-commercial use only, because of the MLAAD licence. The authors used an AI assistant, Claude (Anthropic), which wrote much of the code, ran the experiments and drafted this report. The authors take full responsibility for its content.
 
 \begin{thebibliography}{99}\small\setlength\itemsep{0pt}
 \bibitem{wild} N. M. M\"uller, P. Czempin, F. Dieckmann, et al. Does audio deepfake detection generalize? \emph{Interspeech}, 2022. arXiv:2203.16263.
