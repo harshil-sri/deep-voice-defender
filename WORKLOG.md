@@ -22,8 +22,10 @@ of `dvd-train-c` (runs/modern/best.pt). Tested through the API with the real wei
 
 Weights published 25 Dec as GitHub release `v3.0` (Harshil approved; non-commercial because of MLAAD).
 
-**Open:** a Hugging Face copy needs Harshil to sign in;
-the website; the paper, which still describes the CNN study.
+Engineering report (`paper/report.tex`) submitted to SSRN on 27 Dec, abstract ID 7869482, CC BY; waiting for SSRN's review.
+Add its link to the README only once SSRN has accepted it.
+
+**Open:** SSRN's review result; an optional Hugging Face copy needs Harshil to sign in.
 **Weak spots worth a next round:** ElevenLabs (41% called fake), StyleTTS2, A10; no Hindi and no real WhatsApp recordings tested.
 
 ## History of the v3 push (24-25 Dec)
