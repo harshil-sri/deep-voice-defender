@@ -37,23 +37,24 @@ Every model, test set and condition is in [`results/v3/table.md`](results/v3/tab
 - **ElevenLabs is the weakest common case.** On 173 clips it said fake for 41%, uncertain for 35% and real for 24%.
 - **StyleTTS2** is called fake only 19% of the time and one 2019 attack (A10) only 11%; most of the rest come back uncertain. FlashSpeech and NaturalSpeech3 are called fake about half the time.
 - **It can doubt real people.** On DFADD's 609 real clips it said real for only 61%, uncertain for 32.5% and fake for 6.2%. That is its worst false-alarm rate on any test set.
+- **Heavy noise makes it cautious.** With strong background noise (15 dB) it says real for only 49% of real In-the-Wild clips and uncertain for 50%. With compression on top, that is 41% and 57%.
 - **New voice generators will appear** that it has never heard. A "real" verdict is not proof.
 - **It has not been tested on actual WhatsApp messages.** The compression, noise and phone tests are simulated with the same kind of codec.
 - It was trained mostly on English, with some German, French, Italian, Spanish and Chinese. Other languages, including Hindi, are untested.
 - It judges speech only. It does not find short edits inside a genuine recording.
 
-## What was wrong with the first version
+## From the first version to this one
 
-The first version was a small CNN on spectrograms. It scored well on the ASVspoof 2019 benchmark (7.7% EER for the best variant) but guessed on real-world audio.
+The project started as a small CNN on spectrograms, trained on ASVspoof 2019. We kept working on it, and this version replaces the model, the training data and the audio preparation. The CNN stays in the repository as the baseline, retrained with the same design. The original single model scored 61.5% on In-the-Wild.
 
-Much of that score came from silence. In ASVspoof 2019, real clips have about 1.0 s of silence at the edges and fakes about 0.2 s, and the length of that silence alone, with no model, gets 17.6% EER. With the silence trimmed, the CNNs went from 7-13% to 34-49%. See [`scripts/silence_test.py`](scripts/silence_test.py).
+Edge silence is a known shortcut in ASVspoof 2019, so the new detector trims it. We then checked our own CNNs. In ASVspoof 2019, real clips have about 1.0 s of silence at the edges and fakes about 0.2 s, and the length of that silence alone, with no model, gets 17.6% EER. The CNNs scored 7-13% with the silence and 34-49% without it, which suggests they relied on it heavily. See [`scripts/silence_test.py`](scripts/silence_test.py).
 
 ## How it works
 
 1. **Backbone:** the first 12 layers of [XLS-R 300M](https://huggingface.co/facebook/wav2vec2-xls-r-300m), a speech model from Meta, with a small classifier on top.
 2. **No silence shortcut:** edges are trimmed and short clips are repeated instead of padded.
 3. **Rough audio in training:** Opus, MP3, phone codecs, noise and echo are applied equally to real and fake clips.
-4. **Real and fake speech from every source,** so the model cannot learn "this dataset means fake".
+4. **Real and fake speech from each of the first four sources,** so the model cannot learn "this dataset means fake". The last addition does not have this property: its real speech is all M-AILABS and its fakes are all MLAAD-tiny.
 5. **Long recordings** are split into 4-second windows and judged by the median window.
 
 What each step added, as In-the-Wild / SONAR error:
@@ -72,9 +73,9 @@ Training on rough audio clearly helped on noisy In-the-Wild clips. On clean In-t
 
 ## How the tests were kept fair
 
-- The model and threshold were chosen on separate data: ASVspoof 5 dev, plus six commercial voices (ElevenLabs, Polly, Hume, Kokoro, Luvvoice, Speechify) against YouTube speech. That second set also sets the "uncertain" range, so the ElevenLabs figures above are not from an untouched test.
+- The model and threshold were chosen on separate data: ASVspoof 5 dev, plus six voice systems (ElevenLabs, Polly, Hume, Kokoro, Luvvoice, Speechify) against YouTube speech. That second set also sets the "uncertain" range, so the ElevenLabs figures above are not from an untouched test.
 - The rule for choosing between models was written in [`WORKLOG.md`](WORKLOG.md) before the scores were seen. The released model met it narrowly: its error on ASVspoof 5 dev rose by 0.49 points, and the limit was 0.5.
-- The MLAAD step was added **because** an earlier model failed on SONAR. SONAR is therefore not a fully independent test of the released model. No OpenAI clips were used in training, and generators that also appear in SONAR, DFADD or CD-ADD were left out of the MLAAD data.
+- The MLAAD step was added **because** an earlier model failed on SONAR. SONAR is therefore not a fully independent test of the released model. No OpenAI clips were used in training, and generators that also appear in SONAR, DFADD or CD-ADD were left out of the MLAAD data. Some overlap remains elsewhere: attacks A16 and A19 in the ASVspoof 2019 and 2021 tests use the same algorithms as two training attacks, and Grad-TTS is in both ASVspoof 5 training and DFADD.
 - Each new model was trained once, so small differences between them may be chance.
 
 ## Use it
@@ -118,7 +119,7 @@ It reads wav, flac, mp3 and ogg/opus directly, and other formats such as m4a if 
 | `results/v3/` | Scores for every model |
 | `tests/` | `pytest tests/test_detector.py tests/test_inference.py` |
 | `src/`, `requirements-legacy.txt` | The original TensorFlow CNN, kept as the baseline |
-| `paper/` | Paper draft, not finished. It still describes the CNN study |
+| `paper/` | [`report.tex`](paper/report.tex), the engineering report on this version, and an older unfinished draft about the CNN |
 
 ## Data and licences
 
